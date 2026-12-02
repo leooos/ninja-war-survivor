@@ -1,0 +1,876 @@
+{
+  "version": "0.1-sugestao",
+  "notes": "Valores iniciais para teste, não balanceamento final. Dano por acerto; cooldown em segundos; todos os jutsus disparam sozinhos.",
+  "max_level": 9,
+  "jutsus": [
+    {
+      "id": "kunai_barrage",
+      "name": "Chuva de Kunai",
+      "element": "Nenhum",
+      "type": "projétil",
+      "auto_cast": true,
+      "description": "Lança kunais no inimigo mais próximo; +1 kunai nos níveis 3, 6 e 9.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 8,
+          "cooldown": 1.2
+        },
+        {
+          "level": 2,
+          "damage": 11,
+          "cooldown": 1.15
+        },
+        {
+          "level": 3,
+          "damage": 14,
+          "cooldown": 1.1
+        },
+        {
+          "level": 4,
+          "damage": 17,
+          "cooldown": 1.05
+        },
+        {
+          "level": 5,
+          "damage": 20,
+          "cooldown": 1.0
+        },
+        {
+          "level": 6,
+          "damage": 23,
+          "cooldown": 0.95
+        },
+        {
+          "level": 7,
+          "damage": 26,
+          "cooldown": 0.9
+        },
+        {
+          "level": 8,
+          "damage": 29,
+          "cooldown": 0.85
+        },
+        {
+          "level": 9,
+          "damage": 32,
+          "cooldown": 0.8
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 24,
+      "damage_at_lv9": 32
+    },
+    {
+      "id": "shuriken_kage_bunshin",
+      "name": "Kage Shuriken no Jutsu",
+      "element": "Nenhum",
+      "type": "projétil",
+      "auto_cast": true,
+      "description": "Uma shuriken gira em volta do jogador e atravessa inimigos.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 10,
+          "cooldown": 2.0
+        },
+        {
+          "level": 2,
+          "damage": 13,
+          "cooldown": 1.93
+        },
+        {
+          "level": 3,
+          "damage": 16,
+          "cooldown": 1.85
+        },
+        {
+          "level": 4,
+          "damage": 19,
+          "cooldown": 1.77
+        },
+        {
+          "level": 5,
+          "damage": 22,
+          "cooldown": 1.7
+        },
+        {
+          "level": 6,
+          "damage": 25,
+          "cooldown": 1.62
+        },
+        {
+          "level": 7,
+          "damage": 28,
+          "cooldown": 1.55
+        },
+        {
+          "level": 8,
+          "damage": 31,
+          "cooldown": 1.47
+        },
+        {
+          "level": 9,
+          "damage": 34,
+          "cooldown": 1.4
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 24,
+      "damage_at_lv9": 34
+    },
+    {
+      "id": "katon_goukakyuu",
+      "name": "Katon: Goukakyuu no Jutsu",
+      "element": "Fogo",
+      "type": "área frontal",
+      "auto_cast": true,
+      "description": "Grande bola de fogo na direção do movimento; deixa chão queimando.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 30,
+          "cooldown": 4.0
+        },
+        {
+          "level": 2,
+          "damage": 38,
+          "cooldown": 3.85
+        },
+        {
+          "level": 3,
+          "damage": 46,
+          "cooldown": 3.7
+        },
+        {
+          "level": 4,
+          "damage": 54,
+          "cooldown": 3.55
+        },
+        {
+          "level": 5,
+          "damage": 62,
+          "cooldown": 3.4
+        },
+        {
+          "level": 6,
+          "damage": 70,
+          "cooldown": 3.25
+        },
+        {
+          "level": 7,
+          "damage": 78,
+          "cooldown": 3.1
+        },
+        {
+          "level": 8,
+          "damage": 86,
+          "cooldown": 2.95
+        },
+        {
+          "level": 9,
+          "damage": 94,
+          "cooldown": 2.8
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 64,
+      "damage_at_lv9": 94
+    },
+    {
+      "id": "katon_housenka",
+      "name": "Katon: Housenka no Jutsu",
+      "element": "Fogo",
+      "type": "projétil múltiplo",
+      "auto_cast": true,
+      "description": "Pequenas bolas de fogo em leque para inimigos aleatórios.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 12,
+          "cooldown": 3.0
+        },
+        {
+          "level": 2,
+          "damage": 16,
+          "cooldown": 2.88
+        },
+        {
+          "level": 3,
+          "damage": 20,
+          "cooldown": 2.75
+        },
+        {
+          "level": 4,
+          "damage": 24,
+          "cooldown": 2.62
+        },
+        {
+          "level": 5,
+          "damage": 28,
+          "cooldown": 2.5
+        },
+        {
+          "level": 6,
+          "damage": 32,
+          "cooldown": 2.38
+        },
+        {
+          "level": 7,
+          "damage": 36,
+          "cooldown": 2.25
+        },
+        {
+          "level": 8,
+          "damage": 40,
+          "cooldown": 2.12
+        },
+        {
+          "level": 9,
+          "damage": 44,
+          "cooldown": 2.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 32,
+      "damage_at_lv9": 44
+    },
+    {
+      "id": "fuuton_shinkuuha",
+      "name": "Fuuton: Shinkuuha",
+      "element": "Vento",
+      "type": "linha",
+      "auto_cast": true,
+      "description": "Lâmina de vento que corta em linha reta e atravessa tudo.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 22,
+          "cooldown": 3.5
+        },
+        {
+          "level": 2,
+          "damage": 28,
+          "cooldown": 3.36
+        },
+        {
+          "level": 3,
+          "damage": 34,
+          "cooldown": 3.23
+        },
+        {
+          "level": 4,
+          "damage": 40,
+          "cooldown": 3.09
+        },
+        {
+          "level": 5,
+          "damage": 46,
+          "cooldown": 2.95
+        },
+        {
+          "level": 6,
+          "damage": 52,
+          "cooldown": 2.81
+        },
+        {
+          "level": 7,
+          "damage": 58,
+          "cooldown": 2.67
+        },
+        {
+          "level": 8,
+          "damage": 64,
+          "cooldown": 2.54
+        },
+        {
+          "level": 9,
+          "damage": 70,
+          "cooldown": 2.4
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 48,
+      "damage_at_lv9": 70
+    },
+    {
+      "id": "fuuton_kazekiri",
+      "name": "Fuuton: Kaze no Yaiba (aura)",
+      "element": "Vento",
+      "type": "aura",
+      "auto_cast": true,
+      "description": "Correntes de vento cortante em volta do jogador, dano contínuo.",
+      "canon": false,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 4.0,
+          "cooldown": 0.5
+        },
+        {
+          "level": 2,
+          "damage": 5.5,
+          "cooldown": 0.5
+        },
+        {
+          "level": 3,
+          "damage": 7.0,
+          "cooldown": 0.5
+        },
+        {
+          "level": 4,
+          "damage": 8.5,
+          "cooldown": 0.5
+        },
+        {
+          "level": 5,
+          "damage": 10.0,
+          "cooldown": 0.5
+        },
+        {
+          "level": 6,
+          "damage": 11.5,
+          "cooldown": 0.5
+        },
+        {
+          "level": 7,
+          "damage": 13.0,
+          "cooldown": 0.5
+        },
+        {
+          "level": 8,
+          "damage": 14.5,
+          "cooldown": 0.5
+        },
+        {
+          "level": 9,
+          "damage": 16.0,
+          "cooldown": 0.5
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 12.0,
+      "damage_at_lv9": 16.0
+    },
+    {
+      "id": "raiton_chidori_nagashi",
+      "name": "Chidori Nagashi",
+      "element": "Raio",
+      "type": "aura pulsante",
+      "auto_cast": true,
+      "description": "Pulso elétrico em volta do corpo que atordoa por um instante.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 25,
+          "cooldown": 5.0
+        },
+        {
+          "level": 2,
+          "damage": 32,
+          "cooldown": 4.81
+        },
+        {
+          "level": 3,
+          "damage": 39,
+          "cooldown": 4.62
+        },
+        {
+          "level": 4,
+          "damage": 46,
+          "cooldown": 4.44
+        },
+        {
+          "level": 5,
+          "damage": 53,
+          "cooldown": 4.25
+        },
+        {
+          "level": 6,
+          "damage": 60,
+          "cooldown": 4.06
+        },
+        {
+          "level": 7,
+          "damage": 67,
+          "cooldown": 3.88
+        },
+        {
+          "level": 8,
+          "damage": 74,
+          "cooldown": 3.69
+        },
+        {
+          "level": 9,
+          "damage": 81,
+          "cooldown": 3.5
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 56,
+      "damage_at_lv9": 81
+    },
+    {
+      "id": "raiton_kirin_mini",
+      "name": "Raiton: Raio Guiado",
+      "element": "Raio",
+      "type": "alvo aleatório",
+      "auto_cast": true,
+      "description": "Raio cai do céu em um inimigo aleatório.",
+      "canon": false,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 18,
+          "cooldown": 2.5
+        },
+        {
+          "level": 2,
+          "damage": 23,
+          "cooldown": 2.39
+        },
+        {
+          "level": 3,
+          "damage": 28,
+          "cooldown": 2.27
+        },
+        {
+          "level": 4,
+          "damage": 33,
+          "cooldown": 2.16
+        },
+        {
+          "level": 5,
+          "damage": 38,
+          "cooldown": 2.05
+        },
+        {
+          "level": 6,
+          "damage": 43,
+          "cooldown": 1.94
+        },
+        {
+          "level": 7,
+          "damage": 48,
+          "cooldown": 1.83
+        },
+        {
+          "level": 8,
+          "damage": 53,
+          "cooldown": 1.71
+        },
+        {
+          "level": 9,
+          "damage": 58,
+          "cooldown": 1.6
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 40,
+      "damage_at_lv9": 58
+    },
+    {
+      "id": "suiton_suiryuudan",
+      "name": "Suiton: Suiryuudan no Jutsu",
+      "element": "Água",
+      "type": "projétil grande",
+      "auto_cast": true,
+      "description": "Dragão de água que empurra inimigos para trás.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 35,
+          "cooldown": 6.0
+        },
+        {
+          "level": 2,
+          "damage": 44,
+          "cooldown": 5.78
+        },
+        {
+          "level": 3,
+          "damage": 53,
+          "cooldown": 5.55
+        },
+        {
+          "level": 4,
+          "damage": 62,
+          "cooldown": 5.33
+        },
+        {
+          "level": 5,
+          "damage": 71,
+          "cooldown": 5.1
+        },
+        {
+          "level": 6,
+          "damage": 80,
+          "cooldown": 4.88
+        },
+        {
+          "level": 7,
+          "damage": 89,
+          "cooldown": 4.65
+        },
+        {
+          "level": 8,
+          "damage": 98,
+          "cooldown": 4.43
+        },
+        {
+          "level": 9,
+          "damage": 107,
+          "cooldown": 4.2
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 72,
+      "damage_at_lv9": 107
+    },
+    {
+      "id": "doton_doryuuheki",
+      "name": "Doton: Doryuu Heki",
+      "element": "Terra",
+      "type": "barreira",
+      "auto_cast": true,
+      "description": "Muralha de terra que bloqueia e dá dano em quem bate nela.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 15,
+          "cooldown": 8.0
+        },
+        {
+          "level": 2,
+          "damage": 19,
+          "cooldown": 7.69
+        },
+        {
+          "level": 3,
+          "damage": 23,
+          "cooldown": 7.38
+        },
+        {
+          "level": 4,
+          "damage": 27,
+          "cooldown": 7.06
+        },
+        {
+          "level": 5,
+          "damage": 31,
+          "cooldown": 6.75
+        },
+        {
+          "level": 6,
+          "damage": 35,
+          "cooldown": 6.44
+        },
+        {
+          "level": 7,
+          "damage": 39,
+          "cooldown": 6.12
+        },
+        {
+          "level": 8,
+          "damage": 43,
+          "cooldown": 5.81
+        },
+        {
+          "level": 9,
+          "damage": 47,
+          "cooldown": 5.5
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 32,
+      "damage_at_lv9": 47
+    },
+    {
+      "id": "rasengan",
+      "name": "Rasengan",
+      "element": "Nenhum",
+      "type": "orbital/impacto",
+      "auto_cast": true,
+      "description": "Esfera de chakra que acerta o inimigo mais próximo e explode.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 40,
+          "cooldown": 4.5
+        },
+        {
+          "level": 2,
+          "damage": 50,
+          "cooldown": 4.31
+        },
+        {
+          "level": 3,
+          "damage": 60,
+          "cooldown": 4.12
+        },
+        {
+          "level": 4,
+          "damage": 70,
+          "cooldown": 3.94
+        },
+        {
+          "level": 5,
+          "damage": 80,
+          "cooldown": 3.75
+        },
+        {
+          "level": 6,
+          "damage": 90,
+          "cooldown": 3.56
+        },
+        {
+          "level": 7,
+          "damage": 100,
+          "cooldown": 3.38
+        },
+        {
+          "level": 8,
+          "damage": 110,
+          "cooldown": 3.19
+        },
+        {
+          "level": 9,
+          "damage": 120,
+          "cooldown": 3.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 80,
+      "damage_at_lv9": 120
+    },
+    {
+      "id": "kage_bunshin",
+      "name": "Kage Bunshin no Jutsu",
+      "element": "Nenhum",
+      "type": "invocação",
+      "auto_cast": true,
+      "description": "Clones que atacam sozinhos; +1 clone nos níveis 4 e 8.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 10,
+          "cooldown": 10.0
+        },
+        {
+          "level": 2,
+          "damage": 13,
+          "cooldown": 9.62
+        },
+        {
+          "level": 3,
+          "damage": 16,
+          "cooldown": 9.25
+        },
+        {
+          "level": 4,
+          "damage": 19,
+          "cooldown": 8.88
+        },
+        {
+          "level": 5,
+          "damage": 22,
+          "cooldown": 8.5
+        },
+        {
+          "level": 6,
+          "damage": 25,
+          "cooldown": 8.12
+        },
+        {
+          "level": 7,
+          "damage": 28,
+          "cooldown": 7.75
+        },
+        {
+          "level": 8,
+          "damage": 31,
+          "cooldown": 7.38
+        },
+        {
+          "level": 9,
+          "damage": 34,
+          "cooldown": 7.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 24,
+      "damage_at_lv9": 34
+    },
+    {
+      "id": "kuchiyose_sapo",
+      "name": "Kuchiyose: Sapo",
+      "element": "Nenhum",
+      "type": "invocação",
+      "auto_cast": true,
+      "description": "Um sapo cai do céu, esmaga uma área e some.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 50,
+          "cooldown": 12.0
+        },
+        {
+          "level": 2,
+          "damage": 62,
+          "cooldown": 11.5
+        },
+        {
+          "level": 3,
+          "damage": 74,
+          "cooldown": 11.0
+        },
+        {
+          "level": 4,
+          "damage": 86,
+          "cooldown": 10.5
+        },
+        {
+          "level": 5,
+          "damage": 98,
+          "cooldown": 10.0
+        },
+        {
+          "level": 6,
+          "damage": 110,
+          "cooldown": 9.5
+        },
+        {
+          "level": 7,
+          "damage": 122,
+          "cooldown": 9.0
+        },
+        {
+          "level": 8,
+          "damage": 134,
+          "cooldown": 8.5
+        },
+        {
+          "level": 9,
+          "damage": 146,
+          "cooldown": 8.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 96,
+      "damage_at_lv9": 146
+    },
+    {
+      "id": "byakugou_cura",
+      "name": "Selo da Força de Cem (passivo)",
+      "element": "Médico",
+      "type": "cura",
+      "auto_cast": true,
+      "description": "Cura uma parte da vida periodicamente. Não causa dano.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 0,
+          "cooldown": 15.0
+        },
+        {
+          "level": 2,
+          "damage": 0,
+          "cooldown": 14.38
+        },
+        {
+          "level": 3,
+          "damage": 0,
+          "cooldown": 13.75
+        },
+        {
+          "level": 4,
+          "damage": 0,
+          "cooldown": 13.12
+        },
+        {
+          "level": 5,
+          "damage": 0,
+          "cooldown": 12.5
+        },
+        {
+          "level": 6,
+          "damage": 0,
+          "cooldown": 11.88
+        },
+        {
+          "level": 7,
+          "damage": 0,
+          "cooldown": 11.25
+        },
+        {
+          "level": 8,
+          "damage": 0,
+          "cooldown": 10.62
+        },
+        {
+          "level": 9,
+          "damage": 0,
+          "cooldown": 10.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 0,
+      "damage_at_lv9": 0
+    }
+  ],
+  "evolutions": [
+    {
+      "result": "Rasenshuriken",
+      "requires": [
+        "rasengan:9",
+        "fuuton_shinkuuha:9"
+      ],
+      "canon": true
+    },
+    {
+      "result": "Kirin",
+      "requires": [
+        "raiton_kirin_mini:9",
+        "katon_goukakyuu:9"
+      ],
+      "canon": true
+    },
+    {
+      "result": "Tajuu Kage Bunshin",
+      "requires": [
+        "kage_bunshin:9",
+        "kunai_barrage:9"
+      ],
+      "canon": true
+    }
+  ],
+  "special": {
+    "id": "special",
+    "note": "Botão Especial: carrega com chakra coletado; cheio vira Transformação.",
+    "transformations": [
+      {
+        "id": "modo_sabio",
+        "name": "Senjutsu: Modo Sábio",
+        "effect": "Aumenta dano de todos os jutsus e alcance por alguns segundos.",
+        "canon": true
+      },
+      {
+        "id": "modo_kurama",
+        "name": "Modo Chakra da Kyuubi",
+        "effect": "Braços de chakra atacam tudo em volta; dash vira rastro de dano.",
+        "canon": true
+      },
+      {
+        "id": "susanoo_eco",
+        "name": "Eco do Susanoo",
+        "effect": "Escudo que absorve golpes e devolve dano.",
+        "canon": false,
+        "note": "Fora do cânone: o protagonista não é Uchiha; é um eco do sonho."
+      }
+    ]
+  },
+  "dash": {
+    "id": "shunshin",
+    "name": "Shunshin no Jutsu",
+    "cooldown": 1.5,
+    "invulnerable": true
+  }
+}

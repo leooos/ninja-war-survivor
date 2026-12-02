@@ -1,0 +1,52 @@
+{
+  "version": "0.1-stub",
+  "notes": "Minimal schema stub aligned to roteiro + arquitetura §5.3. Prefer canon:true in MVP playable pool. HP is relative, not absolute.",
+  "enemies": [
+    {
+      "id": "zetsu_branco",
+      "name": "Zetsu Branco",
+      "canon": true,
+      "min_wave": 1,
+      "hp_relative": 1.0,
+      "attacks": [
+        { "kind": "R", "id": "agarrao", "pattern": "melee_short" },
+        { "kind": "C", "id": "mokuton_espinhos", "telegraph": 1.0, "pattern": "circle_spikes" }
+      ]
+    },
+    {
+      "id": "shinobi_reanimado_nevoa",
+      "name": "Shinobi Reanimado da Névoa",
+      "canon": true,
+      "min_wave": 6,
+      "hp_relative": 1.2,
+      "attacks": [
+        { "kind": "R", "id": "corte_kunai", "pattern": "melee_short" },
+        { "kind": "C", "id": "mizurappa", "telegraph": 0.8, "pattern": "cone_jet" }
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "zabuza",
+      "name": "Zabuza",
+      "canon": true,
+      "min_wave": 10,
+      "hp_relative": 8.0,
+      "attacks": [
+        { "kind": "R", "id": "kubikiribocho", "pattern": "wide_slash" },
+        { "kind": "C", "id": "kirigakure_golpe", "telegraph": 1.2, "pattern": "reappear_behind" }
+      ]
+    },
+    {
+      "id": "madara",
+      "name": "Madara Uchiha",
+      "canon": true,
+      "min_wave": 20,
+      "hp_relative": 20.0,
+      "attacks": [
+        { "kind": "R", "id": "gudodama_bastao", "pattern": "staff_strike" },
+        { "kind": "C", "id": "goka_mekkyaku", "telegraph": 2.0, "pattern": "half_screen_fire" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "version": "0.1-stub",
+  "notes": "Ordered phase list stub. Arenas/boss refs only — WaveDirector not implemented yet.",
+  "phases": [
+    {
+      "id": "campo_batalha",
+      "name": "Campo de Batalha",
+      "arena": "battlefield",
+      "wave_start": 1,
+      "wave_end": 5,
+      "enemy_pool": ["zetsu_branco"],
+      "boss_id": null
+    },
+    {
+      "id": "ruinas_edo",
+      "name": "Ruínas do Edo Tensei",
+      "arena": "edo_ruins",
+      "wave_start": 6,
+      "wave_end": 10,
+      "enemy_pool": ["shinobi_reanimado_nevoa"],
+      "boss_id": "zabuza"
+    },
+    {
+      "id": "raizes",
+      "name": "Raízes da Árvore Divina",
+      "arena": "divine_tree_roots",
+      "wave_start": 11,
+      "wave_end": 19,
+      "enemy_pool": [],
+      "boss_id": null
+    },
+    {
+      "id": "madara_final",
+      "name": "Centro do Sonho",
+      "arena": "tsukuyomi_core",
+      "wave_start": 20,
+      "wave_end": 20,
+      "enemy_pool": [],
+      "boss_id": "madara"
+    }
+  ]
+}
