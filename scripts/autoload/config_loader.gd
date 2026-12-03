@@ -13,6 +13,7 @@ var jutsus: Dictionary = {}
 var enemies: Dictionary = {}
 var phases: Dictionary = {}
 var loaded: bool = false
+var _jutsu_index: Dictionary = {}
 
 
 func load_all() -> bool:
@@ -31,6 +32,7 @@ func load_all() -> bool:
 	if not _check_version(phases, SUPPORTED_PHASES_VERSION, PHASES_PATH):
 		loaded = false
 		return false
+	_rebuild_jutsu_index()
 	loaded = true
 	return true
 
@@ -49,6 +51,32 @@ func mvp_phases() -> Array:
 		if entry is Dictionary and entry.get("mvp_playable", false):
 			out.append(entry)
 	return out
+
+
+func jutsu_by_id(id: String) -> Dictionary:
+	if _jutsu_index.has(id):
+		return _jutsu_index[id]
+	return {}
+
+
+func jutsu_level_stats(def: Dictionary, level: int) -> Dictionary:
+	var levels: Array = def.get("levels", [])
+	if levels.is_empty():
+		return {}
+	var best: Dictionary = levels[0]
+	for entry in levels:
+		if entry is Dictionary and int(entry.get("level", 1)) == level:
+			return entry
+		if entry is Dictionary and int(entry.get("level", 1)) <= level:
+			best = entry
+	return best
+
+
+func _rebuild_jutsu_index() -> void:
+	_jutsu_index.clear()
+	for entry in jutsus.get("jutsus", []):
+		if entry is Dictionary and entry.has("id"):
+			_jutsu_index[str(entry["id"])] = entry
 
 
 func _check_version(doc: Dictionary, expected: String, path: String) -> bool:

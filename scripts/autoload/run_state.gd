@@ -1,8 +1,10 @@
 extends Node
 ## Autoload: state for the active run (HP, chakra/XP, jutsus, phase, flags).
-## Stub only — filled by systems during the combat spike.
 
 enum Phase { NONE, LOADING, PLAYING, LEVEL_UP, SPECIAL, BOSS, VICTORY, DEFEAT }
+
+const DEFAULT_MAX_HP := 100.0
+const SPIKE_JUTSU_IDS := ["kunai_barrage", "shuriken_kage_bunshin"]
 
 var phase: Phase = Phase.NONE
 var hp: float = 0.0
@@ -29,4 +31,20 @@ func reset() -> void:
 
 func begin_run() -> void:
 	reset()
+	max_hp = DEFAULT_MAX_HP
+	hp = max_hp
 	phase = Phase.PLAYING
+	active_jutsus = _spike_starting_jutsus()
+
+
+func _spike_starting_jutsus() -> Array:
+	var out: Array = []
+	for id in SPIKE_JUTSU_IDS:
+		var def := ConfigLoader.jutsu_by_id(id)
+		if def.is_empty():
+			push_warning("RunState: missing jutsu %s" % id)
+			continue
+		if not bool(def.get("auto_cast", false)):
+			continue
+		out.append({"id": id, "level": 1, "name": str(def.get("name", id))})
+	return out

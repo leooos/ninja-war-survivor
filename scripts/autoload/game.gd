@@ -18,16 +18,17 @@ func boot() -> void:
 			ConfigLoader.phases.get("version", "?"),
 		]
 	)
+	# Boot._ready cannot change_scene synchronously (parent busy).
 	go_to_menu()
 
 
 func go_to_menu() -> void:
-	get_tree().change_scene_to_file(MENU_SCENE)
+	get_tree().call_deferred("change_scene_to_file", MENU_SCENE)
 
 
 func start_run() -> void:
 	RunState.begin_run()
-	get_tree().change_scene_to_file(RUN_SCENE)
+	get_tree().call_deferred("change_scene_to_file", RUN_SCENE)
 
 
 func end_run_to_menu() -> void:
