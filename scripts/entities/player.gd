@@ -1,6 +1,124 @@
 extends Node2D
-## Entity stub: movement, HP, chakra/XP, jutsu inventory, dash, special bar.
+## Player: move, dash (Shunshin) with i-frames. Visual is a placeholder disc.
+
+signal died
+signal dashed
+signal hp_changed(current: float, maximum: float)
+
+const MOVE_SPEED := 220.0
+const DASH_SPEED := 620.0
+const DASH_DURATION := 0.14
+const RADIUS := 14.0
+const TOUCH_DAMAGE_COOLDOWN := 0.35
+
+var velocity: Vector2 = Vector2.ZERO
+var facing: Vector2 = Vector2.RIGHT
+var invulnerable: bool = false
+var _dash_time_left: float = 0.0
+var _dash_cooldown_left: float = 0.0
+var _touch_cd: float = 0.0
+var _dash_cooldown: float = 1.5
+var _dash_gives_iframe: bool = true
+var _body: Polygon2D
+var _iframe_flash: float = 0.0
+
+
+func setup_from_config() -> void:
+	var dash: Dictionary = ConfigLoader.jutsus.get("dash", {})
+	_dash_cooldown = float(dash.get("cooldown", 1.5))
+	_dash_gives_iframe = bool(dash.get("invulnerable", true))
 
 
 func _ready() -> void:
-	pass
+	setup_from_config()
+	_body = Polygon2D.new()
+	_body.polygon = PackedVector2Array([
+		Vector2(0, -RADIUS),
+		Vector2(RADIUS * 0.85, RADIUS * 0.6),
+		Vector2(-RADIUS * 0.85, RADIUS * 0.6),
+	])
+	_body.color = Color(0.25, 0.75, 0.95, 1.0)
+	add_child(_body)
+	z_index = 10
+
+
+func _process(delta: float) -> void:
+	if RunState.phase != RunState.Phase.PLAYING:
+		return
+	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
+	_touch_cd = maxf(0.0, _touch_cd - delta)
+	if _iframe_flash > 0.0:
+		_iframe_flash = maxf(0.0, _iframe_flash - delta)
+		_body.modulate.a = 0.45 + 0.55 * absf(sin(_iframe_flash * 28.0))
+		if _iframe_flash <= 0.0:
+			_body.modulate.a = 1.0
+			if _dash_time_left <= 0.0:
+				invulnerable = false
+
+	var input_dir := _read_move_input()
+	if input_dir != Vector2.ZERO:
+		facing = input_dir
+
+	if _dash_time_left > 0.0:
+		_dash_time_left -= delta
+		global_position += velocity * delta
+		if _dash_time_left <= 0.0:
+			velocity = Vector2.ZERO
+			if _iframe_flash <= 0.0:
+				invulnerable = false
+		return
+
+	velocity = input_dir * MOVE_SPEED
+	global_position += velocity * delta
+
+	if Input.is_action_just_pressed("dash"):
+		try_dash()
+
+
+func try_dash() -> bool:
+	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0:
+		return false
+	var dir := facing if facing != Vector2.ZERO else Vector2.RIGHT
+	velocity = dir.normalized() * DASH_SPEED
+	_dash_time_left = DASH_DURATION
+	_dash_cooldown_left = _dash_cooldown
+	if _dash_gives_iframe:
+		invulnerable = true
+		_iframe_flash = DASH_DURATION + 0.12
+	dashed.emit()
+	return true
+
+
+func apply_contact_damage(amount: float) -> void:
+	if invulnerable or _touch_cd > 0.0:
+		return
+	if RunState.phase != RunState.Phase.PLAYING:
+		return
+	_touch_cd = TOUCH_DAMAGE_COOLDOWN
+	RunState.hp = maxf(0.0, RunState.hp - amount)
+	hp_changed.emit(RunState.hp, RunState.max_hp)
+	_iframe_flash = 0.25
+	invulnerable = true
+	_body.modulate = Color(1.0, 0.4, 0.4, 1.0)
+	get_tree().create_timer(0.25).timeout.connect(func() -> void:
+		if is_instance_valid(self):
+			_body.modulate = Color(1, 1, 1, 1)
+			if _dash_time_left <= 0.0:
+				invulnerable = false
+	)
+	if RunState.hp <= 0.0:
+		died.emit()
+
+
+func dash_cooldown_ratio() -> float:
+	if _dash_cooldown <= 0.0:
+		return 1.0
+	return 1.0 - clampf(_dash_cooldown_left / _dash_cooldown, 0.0, 1.0)
+
+
+func _read_move_input() -> Vector2:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if v == Vector2.ZERO:
+		# Fallback for environments without InputMap remap yet
+		v = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	return v.normalized() if v.length_squared() > 0.0 else Vector2.ZERO

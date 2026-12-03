@@ -20,15 +20,38 @@ jobs:
             python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert 'version' in d, p+' missing version'; print(p, 'OK', d['version'])" "$f"
           done
 
-  # Placeholder: Godot HTML5/WASM export will land after the web spike.
+      - name: Require spike gameplay scripts
+        run: |
+          set -euo pipefail
+          for f in \
+            scripts/systems/run_controller.gd \
+            scripts/systems/swarm.gd \
+            scripts/systems/auto_cast.gd \
+            scripts/systems/damage.gd \
+            scripts/systems/wave_director.gd \
+            scripts/entities/player.gd \
+            scripts/entities/enemy.gd \
+            scripts/entities/projectile.gd \
+            scripts/entities/pickup.gd \
+            scripts/ui/hud.gd \
+            scenes/run.tscn \
+            project.godot
+          do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          echo "Spike script paths OK"
+
+  # Godot HTML5/WASM export needs editor + export templates; not available on
+  # default ubuntu-latest. See README "Web export (local)".
   export-web-placeholder:
-    name: Export web (placeholder)
+    name: Export web (documented locally)
     runs-on: ubuntu-latest
     needs: validate-data
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder
+      - name: Document gap
         run: |
-          echo "Web export not configured yet."
-          echo "Next: Godot 4 headless export (HTML5) after combat spike."
+          echo "Web export is local-only for now (Godot 4.3 + Web export template)."
+          echo "Gameplay spike scripts ship in-repo; play via Godot editor (README)."
           test -f project.godot
+          test -f scripts/systems/run_controller.gd

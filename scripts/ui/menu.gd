@@ -1,9 +1,9 @@
 extends Control
-## Menu UI stub: start a run. No hub narrative / vignettes in MVP.
+## Menu: start a run. No hub narrative / vignettes in MVP.
 
 
 func _ready() -> void:
-	print("Menu: ready (stub)")
+	print("Menu: ready — Start Run for web gameplay spike")
 
 
 func _on_start_pressed() -> void:

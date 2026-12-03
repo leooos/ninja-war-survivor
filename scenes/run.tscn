@@ -25,11 +25,3 @@ script = ExtResource("4_swarm")
 
 [node name="Damage" type="Node" parent="Systems"]
 script = ExtResource("5_damage")
-
-[node name="StubLabel" type="Label" parent="."]
-offset_left = -220.0
-offset_top = -20.0
-offset_right = 220.0
-offset_bottom = 20.0
-text = "Run stub (Scenes+Systems) — Esc → Menu"
-horizontal_alignment = 1
