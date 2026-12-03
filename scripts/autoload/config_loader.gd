@@ -1,0 +1,74 @@
+extends Node
+## Autoload: load/validate JSON from data/; expose configs. Combat logic stays elsewhere.
+
+const JUTSUS_PATH := "res://data/jutsus_config.json"
+const ENEMIES_PATH := "res://data/enemies_config.json"
+const PHASES_PATH := "res://data/phases_config.json"
+
+const SUPPORTED_JUTSUS_VERSION := "0.1-sugestao"
+const SUPPORTED_ENEMIES_VERSION := "0.1-esboco"
+const SUPPORTED_PHASES_VERSION := "0.1-esboco"
+
+var jutsus: Dictionary = {}
+var enemies: Dictionary = {}
+var phases: Dictionary = {}
+var loaded: bool = false
+
+
+func load_all() -> bool:
+	jutsus = _load_json(JUTSUS_PATH)
+	enemies = _load_json(ENEMIES_PATH)
+	phases = _load_json(PHASES_PATH)
+	if jutsus.is_empty() or enemies.is_empty() or phases.is_empty():
+		loaded = false
+		return false
+	if not _check_version(jutsus, SUPPORTED_JUTSUS_VERSION, JUTSUS_PATH):
+		loaded = false
+		return false
+	if not _check_version(enemies, SUPPORTED_ENEMIES_VERSION, ENEMIES_PATH):
+		loaded = false
+		return false
+	if not _check_version(phases, SUPPORTED_PHASES_VERSION, PHASES_PATH):
+		loaded = false
+		return false
+	loaded = true
+	return true
+
+
+func mvp_enemies() -> Array:
+	var out: Array = []
+	for entry in enemies.get("enemies", []):
+		if entry is Dictionary and entry.get("mvp_playable", false):
+			out.append(entry)
+	return out
+
+
+func mvp_phases() -> Array:
+	var out: Array = []
+	for entry in phases.get("phases", []):
+		if entry is Dictionary and entry.get("mvp_playable", false):
+			out.append(entry)
+	return out
+
+
+func _check_version(doc: Dictionary, expected: String, path: String) -> bool:
+	var version := str(doc.get("version", ""))
+	if version != expected:
+		push_error("ConfigLoader: unsupported version '%s' at %s (expected %s)" % [version, path, expected])
+		return false
+	return true
+
+
+func _load_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		push_error("ConfigLoader: missing %s" % path)
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("ConfigLoader: cannot open %s" % path)
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("ConfigLoader: invalid JSON object at %s" % path)
+		return {}
+	return parsed

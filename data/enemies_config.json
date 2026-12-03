@@ -1,51 +1,398 @@
 {
-  "version": "0.1-stub",
-  "notes": "Minimal schema stub aligned to roteiro + arquitetura §5.3. Prefer canon:true in MVP playable pool. HP is relative, not absolute.",
+  "version": "0.1-esboco",
+  "notes": "Esboço mínimo alinhado ao roteiro v0.1. HP/dano relativos; não é balanceamento final. MVP: só entradas com mvp_playable true (evitar ⚠️).",
+  "damage_scale": {
+    "baixo": 1,
+    "medio": 2,
+    "alto": 3,
+    "muito_alto": 4,
+    "letal": 5
+  },
   "enemies": [
     {
       "id": "zetsu_branco",
       "name": "Zetsu Branco",
+      "role": "fodder",
       "canon": true,
+      "mvp_playable": true,
       "min_wave": 1,
-      "hp_relative": 1.0,
+      "hp": "baixo",
       "attacks": [
-        { "kind": "R", "id": "agarrao", "pattern": "melee_short" },
-        { "kind": "C", "id": "mokuton_espinhos", "telegraph": 1.0, "pattern": "circle_spikes" }
+        {
+          "id": "agarrao",
+          "name": "Agarrão",
+          "kind": "R",
+          "damage": "baixo",
+          "pattern": "melee"
+        },
+        {
+          "id": "mokuton_espinhos",
+          "name": "Mokuton Espinhos",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "circle",
+          "telegraph_sec": 1.0,
+          "notes": "Chão rachando ~1s; estacas em círculo."
+        }
+      ]
+    },
+    {
+      "id": "zetsu_disfarçado",
+      "name": "Zetsu Disfarçado",
+      "role": "fodder",
+      "canon": false,
+      "mvp_playable": false,
+      "exclude_reason": "⚠️ fora do cânone — roteiro §5 Fase 1; excluído do conteúdo jogável MVP",
+      "min_wave": 3,
+      "hp": "baixo",
+      "attacks": [
+        {
+          "id": "kunai_traicoeira",
+          "name": "Kunai Traiçoeira",
+          "kind": "R",
+          "damage": "baixo",
+          "pattern": "ranged"
+        },
+        {
+          "id": "abraco_parasita",
+          "name": "Abraço Parasita",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "melee",
+          "telegraph_sec": 0.8,
+          "notes": "Drena XP; fora do MVP."
+        }
+      ]
+    },
+    {
+      "id": "zetsu_gigante",
+      "name": "Zetsu Gigante",
+      "role": "elite",
+      "canon": false,
+      "mvp_playable": false,
+      "exclude_reason": "⚠️ elite inventado — roteiro §5 Fase 1; excluído do conteúdo jogável MVP",
+      "min_wave": 5,
+      "hp": "alto",
+      "attacks": [
+        {
+          "id": "pisao",
+          "name": "Pisão",
+          "kind": "R",
+          "damage": "medio",
+          "pattern": "circle"
+        },
+        {
+          "id": "arvore_brotando",
+          "name": "Árvore Brotando",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "line",
+          "telegraph_sec": 1.2
+        }
       ]
     },
     {
       "id": "shinobi_reanimado_nevoa",
       "name": "Shinobi Reanimado da Névoa",
+      "role": "fodder",
       "canon": true,
+      "mvp_playable": true,
       "min_wave": 6,
-      "hp_relative": 1.2,
+      "hp": "baixo",
       "attacks": [
-        { "kind": "R", "id": "corte_kunai", "pattern": "melee_short" },
-        { "kind": "C", "id": "mizurappa", "telegraph": 0.8, "pattern": "cone_jet" }
+        {
+          "id": "corte_kunai",
+          "name": "Corte de Kunai",
+          "kind": "R",
+          "damage": "baixo",
+          "pattern": "melee"
+        },
+        {
+          "id": "mizurappa",
+          "name": "Mizurappa",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "cone",
+          "telegraph_sec": 1.0,
+          "notes": "Enche o peito e solta jato em cone."
+        }
       ]
-    }
-  ],
-  "bosses": [
+    },
+    {
+      "id": "kinkaku_ginkaku",
+      "name": "Kinkaku e Ginkaku",
+      "role": "elite",
+      "canon": true,
+      "mvp_playable": true,
+      "min_wave": 8,
+      "hp": "alto",
+      "attacks": [
+        {
+          "id": "corte_sete_estrelas",
+          "name": "Corte da Espada de Sete Estrelas",
+          "kind": "R",
+          "damage": "medio",
+          "pattern": "arc"
+        },
+        {
+          "id": "manto_kyuubi",
+          "name": "Manto da Kyuubi",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "dash_pair",
+          "telegraph_sec": 1.0,
+          "notes": "Brilho laranja e avanço duplo."
+        }
+      ]
+    },
     {
       "id": "zabuza",
       "name": "Zabuza",
+      "role": "boss",
       "canon": true,
+      "mvp_playable": true,
       "min_wave": 10,
-      "hp_relative": 8.0,
+      "hp": "boss",
       "attacks": [
-        { "kind": "R", "id": "kubikiribocho", "pattern": "wide_slash" },
-        { "kind": "C", "id": "kirigakure_golpe", "telegraph": 1.2, "pattern": "reappear_behind" }
+        {
+          "id": "kubikiribocho",
+          "name": "Kubikiribōchō",
+          "kind": "R",
+          "damage": "medio",
+          "pattern": "arc"
+        },
+        {
+          "id": "kirigakure_golpe_silencioso",
+          "name": "Kirigakure + Golpe Silencioso",
+          "kind": "C",
+          "damage": "muito_alto",
+          "pattern": "teleport",
+          "telegraph_sec": 1.2,
+          "notes": "Reaparece atrás do jogador."
+        }
+      ],
+      "extras": [
+        {
+          "id": "suiryuudan",
+          "name": "Suiryuudan",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "line",
+          "telegraph_sec": 1.5,
+          "notes": "Selos ~1,5s; dragão em linha com empurrão."
+        },
+        {
+          "id": "suiro",
+          "name": "Suirō",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "trap",
+          "telegraph_sec": 1.0,
+          "notes": "Bolha ~1s antes de prender; dano médio contínuo."
+        }
+      ]
+    },
+    {
+      "id": "casulo_desperto",
+      "name": "Casulo Desperto",
+      "role": "fodder",
+      "canon": false,
+      "mvp_playable": false,
+      "exclude_reason": "⚠️ inventado — roteiro §5 Fase 3; excluído do conteúdo jogável MVP",
+      "min_wave": 11,
+      "hp": "baixo",
+      "attacks": [
+        {
+          "id": "chicote_raiz",
+          "name": "Chicote de Raiz",
+          "kind": "R",
+          "damage": "baixo",
+          "pattern": "ranged"
+        },
+        {
+          "id": "esporos_sonho",
+          "name": "Esporos do Sonho",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "circle",
+          "telegraph_sec": 1.0
+        }
+      ]
+    },
+    {
+      "id": "obito_mascarado",
+      "name": "Obito Mascarado",
+      "role": "boss",
+      "canon": true,
+      "mvp_playable": true,
+      "min_wave": 13,
+      "hp": "boss",
+      "notes": "Chefe intermediário; eco do sonho.",
+      "attacks": [
+        {
+          "id": "kamui_teleporte",
+          "name": "Kamui Teleporte",
+          "kind": "R",
+          "damage": "medio",
+          "pattern": "teleport"
+        },
+        {
+          "id": "gunbai_juubi",
+          "name": "Gunbai do Juubi",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "fan",
+          "telegraph_sec": 1.2
+        }
+      ],
+      "extras": [
+        {
+          "id": "mokuton_sashiki",
+          "name": "Mokuton Sashiki",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "line",
+          "telegraph_sec": 1.0,
+          "notes": "Rachaduras e estacas."
+        },
+        {
+          "id": "kamui_sugador",
+          "name": "Kamui Sugador",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "pull",
+          "telegraph_sec": 2.0,
+          "notes": "Puxa ~2s; dano alto no centro."
+        }
+      ]
+    },
+    {
+      "id": "guardiao_do_sonho",
+      "name": "Guardião do Sonho",
+      "role": "boss",
+      "canon": false,
+      "mvp_playable": false,
+      "exclude_reason": "⚠️ chefe inventado — roteiro §4 / §5 onda 15; excluído do conteúdo jogável MVP",
+      "min_wave": 15,
+      "hp": "boss",
+      "attacks": [
+        {
+          "id": "lanca_chakra",
+          "name": "Lança de Chakra",
+          "kind": "R",
+          "damage": "medio",
+          "pattern": "homing"
+        },
+        {
+          "id": "olhar_da_lua",
+          "name": "Olhar da Lua",
+          "kind": "C",
+          "damage": "letal",
+          "pattern": "screen_sweep",
+          "telegraph_sec": 1.5
+        }
+      ],
+      "extras": [
+        {
+          "id": "reflexo_sonhador",
+          "name": "Reflexo do Sonhador",
+          "kind": "C",
+          "damage": "alto",
+          "pattern": "mirror",
+          "telegraph_sec": 1.0
+        },
+        {
+          "id": "chuva_casulos",
+          "name": "Chuva de Casulos",
+          "kind": "C",
+          "damage": "medio",
+          "pattern": "spawn",
+          "telegraph_sec": 1.0
+        }
       ]
     },
     {
       "id": "madara",
       "name": "Madara Uchiha",
+      "role": "boss",
       "canon": true,
-      "min_wave": 20,
-      "hp_relative": 20.0,
-      "attacks": [
-        { "kind": "R", "id": "gudodama_bastao", "pattern": "staff_strike" },
-        { "kind": "C", "id": "goka_mekkyaku", "telegraph": 2.0, "pattern": "half_screen_fire" }
+      "mvp_playable": true,
+      "min_wave": 16,
+      "hp": "boss",
+      "notes": "Chefe final. Limbo Hengoku fica fora do MVP (⚠️ no roteiro).",
+      "phases": [
+        {
+          "id": "ninja",
+          "name": "Fase ninja",
+          "hp_threshold": 1.0,
+          "attacks": [
+            {
+              "id": "bastao_gudodama",
+              "name": "Bastão de Gudōdama",
+              "kind": "R",
+              "damage": "alto",
+              "pattern": "melee"
+            },
+            {
+              "id": "goka_mekkyaku",
+              "name": "Gōka Mekkyaku",
+              "kind": "C",
+              "damage": "alto",
+              "pattern": "arena_half",
+              "telegraph_sec": 2.0,
+              "notes": "Inspira ~2s; parede de fogo em metade da tela."
+            }
+          ],
+          "extras": [
+            {
+              "id": "jukai_kotan",
+              "name": "Jukai Kōtan",
+              "kind": "C",
+              "damage": "medio",
+              "pattern": "arena_shrink",
+              "telegraph_sec": 1.5,
+              "notes": "Floresta reduz a arena; dano ao encostar."
+            }
+          ]
+        },
+        {
+          "id": "divina",
+          "name": "Fase divina",
+          "hp_threshold": 0.5,
+          "notes": "Abaixo de 50% de vida.",
+          "attacks": [
+            {
+              "id": "susanoo_perfeito",
+              "name": "Susanoo Perfeito",
+              "kind": "R",
+              "damage": "muito_alto",
+              "pattern": "arc",
+              "notes": "Brilho azul e corte em arco amplo."
+            },
+            {
+              "id": "tengai_shinsei",
+              "name": "Tengai Shinsei",
+              "kind": "C",
+              "damage": "letal",
+              "pattern": "meteor",
+              "telegraph_sec": 3.0,
+              "notes": "Sombra do meteoro ~3s; zona segura."
+            }
+          ],
+          "extras": [
+            {
+              "id": "limbo_hengoku",
+              "name": "Limbo Hengoku",
+              "kind": "C",
+              "damage": "medio",
+              "pattern": "clone_shadow",
+              "telegraph_sec": 1.0,
+              "canon": false,
+              "mvp_playable": false,
+              "notes": "⚠️ clones com sombras no chão — excluído do jogável MVP; Madara permanece jogável sem este golpe."
+            }
+          ]
+        }
       ]
     }
   ]

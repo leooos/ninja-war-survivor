@@ -1,42 +1,58 @@
 {
-  "version": "0.1-stub",
-  "notes": "Ordered phase list stub. Arenas/boss refs only — WaveDirector not implemented yet.",
+  "version": "0.1-esboco",
+  "notes": "Esboço mínimo alinhado ao roteiro v0.1. Pools só com enemies mvp_playable. Sem Guardião do Sonho / Casulo Desperto / elites ⚠️ da Fase 1.",
   "phases": [
     {
       "id": "campo_batalha",
       "name": "Campo de Batalha",
+      "order": 1,
       "arena": "battlefield",
       "wave_start": 1,
       "wave_end": 5,
       "enemy_pool": ["zetsu_branco"],
-      "boss_id": null
+      "elite_ids": [],
+      "boss_id": null,
+      "mvp_playable": true,
+      "notes": "Zetsu Disfarçado e Zetsu Gigante (⚠️) fora do MVP — pool só Zetsu Branco."
     },
     {
       "id": "ruinas_edo",
       "name": "Ruínas do Edo Tensei",
+      "order": 2,
       "arena": "edo_ruins",
       "wave_start": 6,
       "wave_end": 10,
       "enemy_pool": ["shinobi_reanimado_nevoa"],
-      "boss_id": "zabuza"
+      "elite_ids": ["kinkaku_ginkaku"],
+      "boss_id": "zabuza",
+      "mvp_playable": true,
+      "notes": "Elite onda 8; chefe Zabuza onda 10."
     },
     {
-      "id": "raizes",
+      "id": "raizes_arvore",
       "name": "Raízes da Árvore Divina",
+      "order": 3,
       "arena": "divine_tree_roots",
       "wave_start": 11,
-      "wave_end": 19,
+      "wave_end": 15,
       "enemy_pool": [],
-      "boss_id": null
+      "elite_ids": [],
+      "boss_id": "obito_mascarado",
+      "mvp_playable": true,
+      "notes": "Casulo Desperto e Guardião do Sonho (⚠️) excluídos. MVP: encontro com Obito (onda 13); ondas 11–12/14–15 podem reusar fodder canônico de fases anteriores no runtime ou ficar esparsas até pós-MVP."
     },
     {
       "id": "madara_final",
-      "name": "Centro do Sonho",
-      "arena": "tsukuyomi_core",
-      "wave_start": 20,
-      "wave_end": 20,
+      "name": "Madara Uchiha",
+      "order": 4,
+      "arena": "dream_center",
+      "wave_start": 16,
+      "wave_end": null,
       "enemy_pool": [],
-      "boss_id": "madara"
+      "elite_ids": [],
+      "boss_id": "madara",
+      "mvp_playable": true,
+      "notes": "Chefe final em duas fases de vida (ver enemies_config madara.phases). Vitória = fim da run (loop de combate MVP)."
     }
   ]
 }
