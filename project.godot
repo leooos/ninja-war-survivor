@@ -1,0 +1,26 @@
+; Engine configuration file.
+; Godot 4 project — Ninja War Survivor (web-first).
+; Code layout: Scenes + Systems (arquitetura §4.8).
+config_version=5
+
+[application]
+config/name="Ninja War Survivor"
+config/description="Roguelike survivor-like (web-first). Working title product name TBD."
+run/main_scene="res://scenes/boot.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+Game="*res://scripts/autoload/game.gd"
+RunState="*res://scripts/autoload/run_state.gd"
+ConfigLoader="*res://scripts/autoload/config_loader.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

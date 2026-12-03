@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-data:
+    name: Validate data JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require versioned config files
+        run: |
+          set -euo pipefail
+          for f in data/jutsus_config.json data/enemies_config.json data/phases_config.json; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+            python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert 'version' in d, p+' missing version'; print(p, 'OK', d['version'])" "$f"
+          done
+
+  # Placeholder: Godot HTML5/WASM export will land after the web spike.
+  export-web-placeholder:
+    name: Export web (placeholder)
+    runs-on: ubuntu-latest
+    needs: validate-data
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder
+        run: |
+          echo "Web export not configured yet."
+          echo "Next: Godot 4 headless export (HTML5) after combat spike."
+          test -f project.godot

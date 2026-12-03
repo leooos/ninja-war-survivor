@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/run_controller.gd" id="1_run"]
+[ext_resource type="Script" path="res://scripts/systems/auto_cast.gd" id="2_autocast"]
+[ext_resource type="Script" path="res://scripts/systems/wave_director.gd" id="3_wave"]
+[ext_resource type="Script" path="res://scripts/systems/swarm.gd" id="4_swarm"]
+[ext_resource type="Script" path="res://scripts/systems/damage.gd" id="5_damage"]
+
+[node name="Run" type="Node2D"]
+script = ExtResource("1_run")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+enabled = true
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="AutoCast" type="Node" parent="Systems"]
+script = ExtResource("2_autocast")
+
+[node name="WaveDirector" type="Node" parent="Systems"]
+script = ExtResource("3_wave")
+
+[node name="Swarm" type="Node" parent="Systems"]
+script = ExtResource("4_swarm")
+
+[node name="Damage" type="Node" parent="Systems"]
+script = ExtResource("5_damage")
+
+[node name="StubLabel" type="Label" parent="."]
+offset_left = -220.0
+offset_top = -20.0
+offset_right = 220.0
+offset_bottom = 20.0
+text = "Run stub (Scenes+Systems) — Esc → Menu"
+horizontal_alignment = 1
