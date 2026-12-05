@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless smoke: load configs, enter Run, verify WaveDirector + AutoCast aura/área, exit.
+## Headless smoke: WaveDirector + AutoCast + Especial charge/activate stub.
 ## Usage: godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 
 
@@ -51,6 +51,25 @@ func _run() -> void:
 		push_error("spike_smoke: is_projectile_type failed")
 		quit(1)
 		return
+	var transforms: Array = config.mvp_transformations(true)
+	if transforms.is_empty():
+		push_error("spike_smoke: expected canon special transformations")
+		quit(1)
+		return
+	for t in transforms:
+		if bool(t.get("canon", true)) == false:
+			push_error("spike_smoke: non-canon transform leaked into mvp pool: %s" % t.get("id"))
+			quit(1)
+			return
+	var all_transforms: Array = config.mvp_transformations(false)
+	var saw_oc := false
+	for t in all_transforms:
+		if str(t.get("id", "")) == "susanoo_eco":
+			saw_oc = true
+	if not saw_oc:
+		push_error("spike_smoke: expected susanoo_eco present when prefer_canon=false")
+		quit(1)
+		return
 
 	run_state.begin_run()
 	if run_state.active_jutsus.size() < 3:
@@ -83,8 +102,9 @@ func _run() -> void:
 	var swarm: Node = run.get_node_or_null("Systems/Swarm")
 	var wave: Node = run.get_node_or_null("Systems/WaveDirector")
 	var auto_cast: Node = run.get_node_or_null("Systems/AutoCast")
-	if swarm == null or wave == null or auto_cast == null:
-		push_error("spike_smoke: Swarm/WaveDirector/AutoCast missing")
+	var special: Node = run.get_node_or_null("Systems/Special")
+	if swarm == null or wave == null or auto_cast == null or special == null:
+		push_error("spike_smoke: Swarm/WaveDirector/AutoCast/Special missing")
 		quit(1)
 		return
 
@@ -101,6 +121,37 @@ func _run() -> void:
 		quit(1)
 		return
 
+	# Especial: refuse empty bar, then force-charge and activate canon transform stub.
+	if special.try_activate():
+		push_error("spike_smoke: especial must not activate with empty charge")
+		quit(1)
+		return
+	special.force_charge(1.0)
+	if run_state.special_charge < 1.0:
+		push_error("spike_smoke: force_charge failed")
+		quit(1)
+		return
+	if not special.try_activate():
+		push_error("spike_smoke: especial failed to activate when charged")
+		quit(1)
+		return
+	if not special.is_active():
+		push_error("spike_smoke: especial should be active after activate")
+		quit(1)
+		return
+	if str(special.active_transform_id()) == "susanoo_eco":
+		push_error("spike_smoke: non-canon susanoo_eco must not activate")
+		quit(1)
+		return
+	if run_state.special_charge > 0.0:
+		push_error("spike_smoke: especial charge should drain on activate")
+		quit(1)
+		return
+	if run_state.damage_multiplier <= 1.0:
+		push_error("spike_smoke: expected damage_multiplier > 1 during transform")
+		quit(1)
+		return
+
 	var frames := 0
 	var max_frames := 1200
 	while int(run_state.current_wave) < 6 and frames < max_frames:
@@ -111,7 +162,7 @@ func _run() -> void:
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d}" % [
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -122,6 +173,7 @@ func _run() -> void:
 		proj_casts,
 		aura_casts,
 		area_casts,
+		int(special.activations),
 	])
 	if alive <= 0:
 		push_error("spike_smoke: expected enemies to spawn")
@@ -164,6 +216,25 @@ func _run() -> void:
 		return
 	if int(auto_cast.cast_count("raiton_chidori_nagashi")) <= 0:
 		push_error("spike_smoke: expected raiton_chidori_nagashi (aura pulsante) casts")
+		quit(1)
+		return
+	if int(special.activations) < 1:
+		push_error("spike_smoke: expected especial activation")
+		quit(1)
+		return
+	# Transform duration is 4s; after wave loop (~many frames) it should have ended.
+	if special.is_active():
+		# Allow a few more frames for timer drain if wave loop was short.
+		var wait_frames := 0
+		while special.is_active() and wait_frames < 600:
+			await process_frame
+			wait_frames += 1
+	if special.is_active():
+		push_error("spike_smoke: especial transform should have ended")
+		quit(1)
+		return
+	if absf(run_state.damage_multiplier - 1.0) > 0.001:
+		push_error("spike_smoke: damage_multiplier should reset after especial")
 		quit(1)
 		return
 	quit(0)

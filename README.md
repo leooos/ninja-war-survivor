@@ -49,10 +49,11 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
 | Chakra XP pickups + level-up stub (auto-bumps first jutsu; no choice UI yet) | Working |
+| **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (linha, barreira, cura, invocação, …) / special / boss patterns | Later |
+| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / boss patterns | Later |
 
-Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **Esc** menu.
+Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **E/F** especial · **Esc** menu.
 
 ## Play in the browser (Leonardo)
 

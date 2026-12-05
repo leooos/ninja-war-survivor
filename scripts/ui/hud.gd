@@ -1,15 +1,17 @@
 extends CanvasLayer
-## Minimal HUD: HP, XP, dash, wave, enemy count, controls.
+## Minimal HUD: HP, XP, dash, especial, wave, enemy count, controls.
 
 var player: Node2D
 var swarm: Node
 var damage: Node
 var wave_director: Node
+var special: Node
 
 var _root: Control
 var _hp: ProgressBar
 var _xp: ProgressBar
 var _dash: ProgressBar
+var _special: ProgressBar
 var _info: Label
 var _toast: Label
 var _defeat: Label
@@ -21,11 +23,12 @@ func _ready() -> void:
 	_build()
 
 
-func bind(p_player: Node2D, p_swarm: Node, p_damage: Node, p_wave: Node) -> void:
+func bind(p_player: Node2D, p_swarm: Node, p_damage: Node, p_wave: Node, p_special: Node = null) -> void:
 	player = p_player
 	swarm = p_swarm
 	damage = p_damage
 	wave_director = p_wave
+	special = p_special
 	refresh()
 
 
@@ -38,25 +41,39 @@ func refresh() -> void:
 	_xp.value = damage.xp_progress() if damage else 0.0
 	if player and player.has_method("dash_cooldown_ratio"):
 		_dash.value = player.dash_cooldown_ratio()
+	_special.max_value = 1.0
+	_special.value = RunState.special_charge
 	var jutsu_bits: PackedStringArray = PackedStringArray()
 	for slot in RunState.active_jutsus:
 		jutsu_bits.append("%s Lv%d" % [slot.get("name", slot.get("id")), int(slot.get("level", 1))])
 	var phase_name := RunState.current_phase_id
 	if wave_director and wave_director.has_method("current_phase_name"):
 		phase_name = wave_director.current_phase_name()
-	_info.text = "Lv %d  |  %s  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows move · Space/Shift Dash (Shunshin) · Esc menu" % [
+	var special_hint := "Especial pronto (E/F)" if RunState.special_charge >= 1.0 else "Especial charging"
+	if special and special.has_method("is_active") and special.is_active():
+		special_hint = "Transform: %s" % special.active_transform_id()
+	_info.text = "Lv %d  |  %s  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows move · Space/Shift Dash · E/F Especial · Esc menu\n%s" % [
 		RunState.level,
 		phase_name,
 		RunState.current_wave,
 		swarm.alive_count() if swarm else 0,
 		", ".join(jutsu_bits),
+		special_hint,
 	]
 
 
 func flash_level_up(new_level: int) -> void:
-	_toast.text = "Level up! → %d (auto-jutsu bumped)" % new_level
+	_flash_toast("Level up! → %d (auto-jutsu bumped)" % new_level, 1.4)
+
+
+func flash_special(transform_name: String) -> void:
+	_flash_toast("Especial: %s" % transform_name, 1.8)
+
+
+func _flash_toast(text: String, seconds: float) -> void:
+	_toast.text = text
 	_toast.visible = true
-	var t := get_tree().create_timer(1.4)
+	var t := get_tree().create_timer(seconds)
 	t.timeout.connect(func() -> void:
 		if is_instance_valid(_toast):
 			_toast.visible = false
@@ -91,6 +108,9 @@ func _build() -> void:
 	_dash = _make_bar(Color(0.95, 0.8, 0.25), "Dash")
 	_dash.max_value = 1.0
 	panel.add_child(_dash)
+	_special = _make_bar(Color(0.95, 0.55, 0.2), "Especial")
+	_special.max_value = 1.0
+	panel.add_child(_special)
 
 	_info = Label.new()
 	_info.add_theme_font_size_override("font_size", 14)

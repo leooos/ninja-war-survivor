@@ -108,6 +108,24 @@ func mvp_jutsus(prefer_canon: bool = true) -> Array:
 	return out
 
 
+func special_config() -> Dictionary:
+	var special: Variant = jutsus.get("special", {})
+	return special if special is Dictionary else {}
+
+
+func mvp_transformations(prefer_canon: bool = true) -> Array:
+	## Especial pool from jutsus_config.special.transformations (arch C: canon for MVP).
+	var out: Array = []
+	var special := special_config()
+	for entry in special.get("transformations", []):
+		if not entry is Dictionary:
+			continue
+		if prefer_canon and bool(entry.get("canon", true)) == false:
+			continue
+		out.append(entry)
+	return out
+
+
 func jutsu_level_stats(def: Dictionary, level: int) -> Dictionary:
 	var levels: Array = def.get("levels", [])
 	if levels.is_empty():

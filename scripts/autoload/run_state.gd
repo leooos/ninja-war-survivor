@@ -20,6 +20,8 @@ var max_hp: float = 0.0
 var chakra_xp: float = 0.0
 var level: int = 1
 var special_charge: float = 0.0
+## Multiplier applied to AutoCast / special stub damage while transform is active.
+var damage_multiplier: float = 1.0
 var active_jutsus: Array = []
 var current_phase_id: String = ""
 var current_wave: int = 0
@@ -32,6 +34,7 @@ func reset() -> void:
 	chakra_xp = 0.0
 	level = 1
 	special_charge = 0.0
+	damage_multiplier = 1.0
 	active_jutsus.clear()
 	current_phase_id = ""
 	current_wave = 0

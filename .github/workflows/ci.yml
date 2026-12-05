@@ -32,6 +32,7 @@ jobs:
             scripts/systems/auto_cast.gd \
             scripts/systems/damage.gd \
             scripts/systems/wave_director.gd \
+            scripts/systems/special.gd \
             scripts/entities/player.gd \
             scripts/entities/enemy.gd \
             scripts/entities/projectile.gd \
