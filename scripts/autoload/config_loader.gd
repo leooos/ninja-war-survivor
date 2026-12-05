@@ -53,6 +53,22 @@ func mvp_phases() -> Array:
 	return out
 
 
+func enemy_by_id(id: String) -> Dictionary:
+	for entry in enemies.get("enemies", []):
+		if entry is Dictionary and str(entry.get("id", "")) == id:
+			return entry
+	return {}
+
+
+func mvp_enemy_by_id(id: String) -> Dictionary:
+	var entry := enemy_by_id(id)
+	if entry.is_empty():
+		return {}
+	if not bool(entry.get("mvp_playable", false)):
+		return {}
+	return entry
+
+
 func jutsu_by_id(id: String) -> Dictionary:
 	if _jutsu_index.has(id):
 		return _jutsu_index[id]

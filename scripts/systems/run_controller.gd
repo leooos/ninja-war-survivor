@@ -40,6 +40,8 @@ func _ready() -> void:
 	auto_cast.setup(player, swarm, damage, _world)
 	wave_director.setup(swarm, player)
 	wave_director.set_viewport_size(get_viewport().get_visible_rect().size)
+	if wave_director.has_signal("victory"):
+		wave_director.victory.connect(_on_victory)
 
 	hud = HudScript.new()
 	add_child(hud)
@@ -49,13 +51,15 @@ func _ready() -> void:
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: spike live — move WASD/Arrows, Dash=Space/Shift | jutsus=%s"
-		% [RunState.active_jutsus]
+		"Run: WaveDirector live — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift | jutsus=%s"
+		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
 
 func _process(delta: float) -> void:
-	if _ended or RunState.phase != RunState.Phase.PLAYING:
+	if _ended:
+		return
+	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
 		return
 	wave_director.set_viewport_size(get_viewport().get_visible_rect().size)
 	wave_director.tick(delta)
@@ -88,6 +92,17 @@ func _on_player_died() -> void:
 	if hud:
 		hud.show_defeat()
 	await get_tree().create_timer(2.0).timeout
+	Game.end_run_to_menu()
+
+
+func _on_victory() -> void:
+	if _ended:
+		return
+	_ended = true
+	RunState.phase = RunState.Phase.VICTORY
+	if hud:
+		hud.show_victory()
+	await get_tree().create_timer(2.5).timeout
 	Game.end_run_to_menu()
 
 

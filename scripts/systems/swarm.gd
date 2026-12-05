@@ -55,12 +55,37 @@ func spawn_enemy(enemy_def: Dictionary, around: Vector2, viewport_size: Vector2)
 	var pos := _spawn_point_outside(around, viewport_size)
 	var scale_map: Dictionary = ConfigLoader.enemies.get("damage_scale", {})
 	var hp_key := str(enemy_def.get("hp", "baixo"))
-	var hp := 18.0 * float(scale_map.get(hp_key, 1))
+	var role := str(enemy_def.get("role", "fodder"))
+	var hp_mult := float(scale_map.get(hp_key, 1))
+	# Schema uses relative label "boss" which is not in damage_scale — map it.
+	if hp_key == "boss":
+		hp_mult = 12.0
+	var base_hp := 18.0
 	var speed := 55.0 + randf() * 35.0
 	var dmg := 5.0 * float(scale_map.get("baixo", 1))
-	e.activate(str(enemy_def.get("id", "fodder")), pos, hp, speed, dmg)
+	match role:
+		"elite":
+			base_hp = 48.0
+			speed = 48.0 + randf() * 20.0
+			dmg = 10.0
+		"boss":
+			base_hp = 220.0
+			speed = 42.0 + randf() * 12.0
+			dmg = 14.0
+		_:
+			pass
+	var hp := base_hp * hp_mult
+	e.activate(str(enemy_def.get("id", "fodder")), pos, hp, speed, dmg, role)
 	_alive_count += 1
 	return true
+
+
+func alive_with_id(enemy_id: String) -> int:
+	var n := 0
+	for e in _enemies:
+		if e.alive and str(e.enemy_id) == enemy_id:
+			n += 1
+	return n
 
 
 func spawn_pickup(pos: Vector2, xp: float = 1.0) -> void:
@@ -71,7 +96,7 @@ func spawn_pickup(pos: Vector2, xp: float = 1.0) -> void:
 
 
 func tick(delta: float) -> void:
-	if player == null or RunState.phase != RunState.Phase.PLAYING:
+	if player == null or (RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS):
 		return
 	_rebuild_hash()
 	var ppos := player.global_position
