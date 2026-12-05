@@ -35,6 +35,8 @@ jobs:
             scripts/entities/player.gd \
             scripts/entities/enemy.gd \
             scripts/entities/projectile.gd \
+            scripts/entities/aura_field.gd \
+            scripts/entities/area_blast.gd \
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
             scripts/tools/export_web.sh \

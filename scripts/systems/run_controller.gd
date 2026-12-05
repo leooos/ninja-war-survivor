@@ -51,7 +51,7 @@ func _ready() -> void:
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector live — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift | jutsus=%s"
+		"Run: WaveDirector + AutoCast (projétil/aura/área) — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 

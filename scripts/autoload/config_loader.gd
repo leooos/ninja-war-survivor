@@ -75,6 +75,39 @@ func jutsu_by_id(id: String) -> Dictionary:
 	return {}
 
 
+func is_projectile_type(type_name: String) -> bool:
+	return type_name.begins_with("projétil") or type_name.begins_with("projetil")
+
+
+func is_aura_type(type_name: String) -> bool:
+	return type_name == "aura" or type_name.begins_with("aura ")
+
+
+func is_area_type(type_name: String) -> bool:
+	return type_name.begins_with("área") or type_name.begins_with("area")
+
+
+func is_mvp_jutsu_type(type_name: String) -> bool:
+	return is_projectile_type(type_name) or is_aura_type(type_name) or is_area_type(type_name)
+
+
+func mvp_jutsus(prefer_canon: bool = true) -> Array:
+	## Runtime-ready jutsu defs for the MVP type subset (projétil / aura / área).
+	var out: Array = []
+	for entry in jutsus.get("jutsus", []):
+		if not entry is Dictionary:
+			continue
+		if not bool(entry.get("auto_cast", false)):
+			continue
+		var type_name := str(entry.get("type", ""))
+		if not is_mvp_jutsu_type(type_name):
+			continue
+		if prefer_canon and bool(entry.get("canon", true)) == false:
+			continue
+		out.append(entry)
+	return out
+
+
 func jutsu_level_stats(def: Dictionary, level: int) -> Dictionary:
 	var levels: Array = def.get("levels", [])
 	if levels.is_empty():

@@ -4,7 +4,16 @@ extends Node
 enum Phase { NONE, LOADING, PLAYING, LEVEL_UP, SPECIAL, BOSS, VICTORY, DEFEAT }
 
 const DEFAULT_MAX_HP := 100.0
-const SPIKE_JUTSU_IDS := ["kunai_barrage", "shuriken_kage_bunshin"]
+## MVP start loadout: one of each family (projétil / aura / área). Canon preferred.
+const MVP_START_JUTSU_IDS := ["kunai_barrage", "raiton_chidori_nagashi", "katon_goukakyuu"]
+## Extra runtime-supported ids (type works; may be non-canon / not in default start).
+const MVP_SUPPORTED_JUTSU_IDS := [
+	"kunai_barrage",
+	"shuriken_kage_bunshin",
+	"fuuton_kazekiri",
+	"raiton_chidori_nagashi",
+	"katon_goukakyuu",
+]
 
 var phase: Phase = Phase.NONE
 var hp: float = 0.0
@@ -34,17 +43,36 @@ func begin_run() -> void:
 	max_hp = DEFAULT_MAX_HP
 	hp = max_hp
 	phase = Phase.PLAYING
-	active_jutsus = _spike_starting_jutsus()
+	active_jutsus = _mvp_starting_jutsus()
 
 
-func _spike_starting_jutsus() -> Array:
+func _mvp_starting_jutsus() -> Array:
 	var out: Array = []
-	for id in SPIKE_JUTSU_IDS:
+	for id in MVP_START_JUTSU_IDS:
 		var def := ConfigLoader.jutsu_by_id(id)
 		if def.is_empty():
 			push_warning("RunState: missing jutsu %s" % id)
 			continue
 		if not bool(def.get("auto_cast", false)):
 			continue
+		var type_name := str(def.get("type", ""))
+		if not ConfigLoader.is_mvp_jutsu_type(type_name):
+			push_warning("RunState: jutsu %s type '%s' not in MVP subset" % [id, type_name])
+			continue
 		out.append({"id": id, "level": 1, "name": str(def.get("name", id))})
 	return out
+
+
+func equip_jutsu(id: String, level: int = 1) -> bool:
+	## Add or replace a slot so smoke / debug can exercise supported types.
+	var def := ConfigLoader.jutsu_by_id(id)
+	if def.is_empty():
+		return false
+	for i in active_jutsus.size():
+		var slot: Dictionary = active_jutsus[i]
+		if str(slot.get("id", "")) == id:
+			slot["level"] = level
+			active_jutsus[i] = slot
+			return true
+	active_jutsus.append({"id": id, "level": level, "name": str(def.get("name", id))})
+	return true
