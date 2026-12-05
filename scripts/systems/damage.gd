@@ -1,5 +1,5 @@
 extends Node
-## Hit resolution, player contact, death → chakra pickup, XP / level stub.
+## Hit resolution, player contact, death → chakra pickup, XP / level-up signal.
 
 signal level_up(new_level: int)
 signal player_defeated
@@ -44,8 +44,7 @@ func on_chakra_collected(amount: float) -> void:
 		RunState.chakra_xp -= _xp_to_next
 		RunState.level += 1
 		_xp_to_next = _xp_needed_for(RunState.level)
-		# Spike stub: auto-raise first jutsu level instead of choice UI.
-		_bump_first_jutsu()
+		# Choice UI is owned by RunController / LevelUp — no auto-bump.
 		level_up.emit(RunState.level)
 
 
@@ -58,15 +57,6 @@ func xp_progress() -> float:
 func notify_player_died() -> void:
 	RunState.phase = RunState.Phase.DEFEAT
 	player_defeated.emit()
-
-
-func _bump_first_jutsu() -> void:
-	if RunState.active_jutsus.is_empty():
-		return
-	var slot: Dictionary = RunState.active_jutsus[0]
-	var max_level := int(ConfigLoader.jutsus.get("max_level", 9))
-	slot["level"] = mini(max_level, int(slot.get("level", 1)) + 1)
-	RunState.active_jutsus[0] = slot
 
 
 func _xp_needed_for(level: int) -> float:

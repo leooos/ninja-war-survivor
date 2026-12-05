@@ -1,8 +1,9 @@
 extends Node2D
-## Run scene root: wires systems, player, HUD. Esc → Menu.
+## Run scene root: wires systems, player, HUD, level-up choice. Esc → Menu.
 
 const PlayerScript := preload("res://scripts/entities/player.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
+const LevelUpScript := preload("res://scripts/ui/level_up.gd")
 
 @onready var auto_cast: Node = $Systems/AutoCast
 @onready var wave_director: Node = $Systems/WaveDirector
@@ -13,9 +14,12 @@ const HudScript := preload("res://scripts/ui/hud.gd")
 
 var player: Node2D
 var hud: CanvasLayer
+var level_up_ui: CanvasLayer
 var _world: Node2D
 var _arena: Node2D
 var _ended: bool = false
+var _pending_level_ups: int = 0
+var _phase_before_level_up: int = RunState.Phase.PLAYING
 
 
 func _ready() -> void:
@@ -50,11 +54,16 @@ func _ready() -> void:
 	add_child(hud)
 	hud.bind(player, swarm, damage, wave_director, special)
 
+	level_up_ui = LevelUpScript.new()
+	level_up_ui.name = "LevelUp"
+	add_child(level_up_ui)
+	level_up_ui.choice_applied.connect(_on_level_up_choice)
+
 	damage.level_up.connect(_on_level_up)
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector + AutoCast + Especial — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift, Especial=E/F | jutsus=%s"
+		"Run: WaveDirector + AutoCast + Especial + LevelUp — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift, Especial=E/F | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
@@ -74,6 +83,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if RunState.phase == RunState.Phase.LEVEL_UP:
+		# Choice keys handled by LevelUp UI; Esc still leaves the run.
+		if event.is_action_pressed("ui_cancel"):
+			Game.end_run_to_menu()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Game.end_run_to_menu()
 		return
@@ -88,8 +102,54 @@ func _on_hp_changed(_current: float, _maximum: float) -> void:
 
 
 func _on_level_up(new_level: int) -> void:
+	_pending_level_ups += 1
 	if hud:
 		hud.flash_level_up(new_level)
+	if RunState.phase != RunState.Phase.LEVEL_UP:
+		_begin_level_up_choice()
+
+
+func _begin_level_up_choice() -> void:
+	if _ended:
+		return
+	if _pending_level_ups <= 0:
+		return
+	if RunState.phase != RunState.Phase.LEVEL_UP:
+		_phase_before_level_up = RunState.phase
+	RunState.phase = RunState.Phase.LEVEL_UP
+	var offers: Array = RunState.build_level_up_offers(3)
+	if offers.is_empty():
+		# All supported jutsus maxed — consume the pending level without a pick.
+		_pending_level_ups = maxi(0, _pending_level_ups - 1)
+		_resume_after_level_up()
+		return
+	level_up_ui.open_with_offers(offers)
+
+
+func _on_level_up_choice(choice: Dictionary) -> void:
+	_pending_level_ups = maxi(0, _pending_level_ups - 1)
+	if hud:
+		hud.refresh()
+		var kind := str(choice.get("kind", ""))
+		var label := str(choice.get("name", choice.get("id", "?")))
+		if kind == "upgrade":
+			hud.flash_level_up_choice("↑ %s Lv%d" % [label, int(choice.get("to_level", 1))])
+		else:
+			hud.flash_level_up_choice("+ %s" % label)
+	_resume_after_level_up()
+
+
+func _resume_after_level_up() -> void:
+	if _ended:
+		return
+	if _pending_level_ups > 0:
+		_begin_level_up_choice()
+		return
+	if RunState.phase == RunState.Phase.LEVEL_UP:
+		if _phase_before_level_up == RunState.Phase.BOSS:
+			RunState.phase = RunState.Phase.BOSS
+		else:
+			RunState.phase = RunState.Phase.PLAYING
 
 
 func _on_special_activated(_id: String, transform_name: String) -> void:
