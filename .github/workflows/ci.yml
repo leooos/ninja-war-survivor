@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  GODOT_VERSION: "4.3"
+
 jobs:
   validate-data:
     name: Validate data JSON
@@ -20,7 +23,7 @@ jobs:
             python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); assert 'version' in d, p+' missing version'; print(p, 'OK', d['version'])" "$f"
           done
 
-      - name: Require spike gameplay scripts
+      - name: Require spike gameplay scripts + export preset
         run: |
           set -euo pipefail
           for f in \
@@ -34,24 +37,47 @@ jobs:
             scripts/entities/projectile.gd \
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
+            scripts/tools/export_web.sh \
+            scripts/tools/smoke_web_export.sh \
             scenes/run.tscn \
-            project.godot
+            project.godot \
+            export_presets.cfg
           do
             test -f "$f" || { echo "Missing $f"; exit 1; }
           done
-          echo "Spike script paths OK"
+          grep -q 'name="Web"' export_presets.cfg
+          echo "Spike + web export paths OK"
 
-  # Godot HTML5/WASM export needs editor + export templates; not available on
-  # default ubuntu-latest. See README "Web export (local)".
-  export-web-placeholder:
-    name: Export web (documented locally)
+  export-web:
+    name: Export web (HTML5)
     runs-on: ubuntu-latest
     needs: validate-data
     steps:
       - uses: actions/checkout@v4
-      - name: Document gap
+
+      - name: Cache Godot binary + templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-linux-export-templates-v1
+
+      - name: Export HTML5 build
         run: |
-          echo "Web export is local-only for now (Godot 4.3 + Web export template)."
-          echo "Gameplay spike scripts ship in-repo; play via Godot editor (README)."
-          test -f project.godot
-          test -f scripts/systems/run_controller.gd
+          set -euo pipefail
+          chmod +x scripts/tools/export_web.sh scripts/tools/smoke_web_export.sh
+          INSTALL_GODOT=1 GODOT_VERSION="${GODOT_VERSION}" ./scripts/tools/export_web.sh
+
+      - name: Smoke exported index
+        run: |
+          set -euo pipefail
+          SMOKE_HTTP=1 ./scripts/tools/smoke_web_export.sh build/web
+
+      - name: Upload web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninja-war-survivor-web
+          path: build/web
+          if-no-files-found: error
+          retention-days: 14

@@ -23,14 +23,16 @@ Stack, platform order, jutsu subset (`projétil` + `aura` + `área`), data owner
 | Path | Role |
 |---|---|
 | `project.godot` | Godot 4 project + Autoloads `Game`, `RunState`, `ConfigLoader` only |
+| `export_presets.cfg` | Checked-in **Web** HTML5/WASM preset (`build/web/index.html`) |
 | `scenes/` | Boot → Menu → Run |
 | `scripts/autoload/` | The three Autoloads above |
 | `scripts/systems/` | AutoCast, WaveDirector, Swarm, Damage, Run controller |
 | `scripts/entities/` | Player, Enemy, Projectile, Pickup, Boss |
 | `scripts/ui/` | Boot/Menu/HUD (+ stubs for level-up / virtual controls) |
+| `scripts/tools/` | Headless smoke + web export / smoke scripts |
 | `data/` | Versioned JSON (runtime source of truth) |
 | `assets/` | Art / audio (empty placeholder) |
-| `.github/workflows/ci.yml` | JSON validation (+ web-export note) |
+| `.github/workflows/ci.yml` | JSON validation + Godot web export + artifact |
 
 ## Web gameplay spike (what works)
 
@@ -48,29 +50,66 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 
 Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **Esc** menu.
 
-## Open in Godot (local)
+## Play in the browser (Leonardo)
 
-1. Install [Godot **4.3+**](https://godotengine.org/download) (standard build is enough).
-2. Import this folder as a project (`project.godot`).
-3. Press **F5** (main scene `scenes/boot.tscn`) → **Start Run**.
+### A) From a PR / CI artifact (no local Godot)
 
-Headless sanity (optional, no window):
+1. Open the PR (or the latest green Actions run on `main`).
+2. Download the **`ninja-war-survivor-web`** artifact (zip of `build/web`).
+3. Unzip, then serve it over HTTP (browsers block `file://` WASM):
+
+```bash
+cd path/to/unzipped-web
+python3 -m http.server 8080
+```
+
+4. Open [http://127.0.0.1:8080](http://127.0.0.1:8080) → Boot → Menu → **Start Run**.
+
+### B) Local export (same path as CI)
+
+Needs network once to fetch Godot **4.3** + export templates (or a local `godot` on `PATH`):
+
+```bash
+# From repo root — downloads into .tools/ + ~/.local/share/godot/export_templates/ if needed
+INSTALL_GODOT=1 ./scripts/tools/export_web.sh
+./scripts/tools/smoke_web_export.sh build/web
+python3 -m http.server 8080 --directory build/web
+```
+
+Then open [http://127.0.0.1:8080](http://127.0.0.1:8080).
+
+If Godot is already installed:
+
+```bash
+GODOT_BIN=/path/to/Godot_v4.3-stable_linux.x86_64 ./scripts/tools/export_web.sh
+```
+
+### C) Godot editor (desktop)
+
+1. Install [Godot **4.3+**](https://godotengine.org/download) (standard build).
+2. Import this folder (`project.godot`).
+3. Press **F5** → **Start Run**.
+
+Headless gameplay smoke (optional):
 
 ```bash
 godot --headless --path . --import
-godot --headless --path . --quit-after 3
 godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 ```
 
-## Web export (local; not wired in CI yet)
+## Web export details
 
-CI agents in this repo do **not** currently ship a Godot editor binary, so HTML5 export is documented for local machines:
+| Piece | Notes |
+|---|---|
+| Preset | `export_presets.cfg` → preset name **`Web`**, output `build/web/index.html` |
+| Script | `scripts/tools/export_web.sh` (`INSTALL_GODOT=1` for CI/local bootstrap) |
+| Smoke | `scripts/tools/smoke_web_export.sh` checks `index.html` + `.wasm` / `.js` / `.pck`; `SMOKE_HTTP=1` also GETs the page |
+| CI | Job **Export web (HTML5)** downloads Godot 4.3 + templates, exports, smokes, uploads artifact `ninja-war-survivor-web` |
+| Renderer | `gl_compatibility` + VRAM compression flags for desktop/mobile browsers |
 
-1. Open the project in Godot 4.3+.
-2. **Editor → Manage Export Templates…** → download templates matching your Godot version.
-3. **Project → Export… → Add… → Web**.
-4. Export to e.g. `build/web/` and serve the folder (`python -m http.server` or any static host).
-5. Smoke: Boot → Menu → Start Run → move, dash, see auto-kunai / orbiting shuriken, survive a swarm.
+`build/` and `.tools/` are gitignored; the playable pack is the CI artifact (or your local `build/web`).
+
+Godot is **not** required to be preinstalled: `INSTALL_GODOT=1` fetches the official 4.3 linux binary and export templates.
 
 ## Data
 
@@ -84,4 +123,7 @@ MVP playable pool: entries with `mvp_playable: true` (avoid ⚠️ content). Spi
 
 ## CI
 
-PRs validate that `data/*.json` exist and parse with a `version` field. Godot web export remains a documented local step until a CI image with Godot export templates is added.
+| Job | What it does |
+|---|---|
+| Validate data JSON | Requires versioned `data/*.json` + gameplay / export script paths |
+| Export web (HTML5) | Installs Godot 4.3 if needed → export → smoke `index.html` → upload **`ninja-war-survivor-web`** artifact |

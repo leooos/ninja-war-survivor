@@ -2,8 +2,10 @@
 .godot/
 *.translation
 export.cfg
-export_presets.cfg
 .import/
+
+# Local Godot download used by scripts/tools/export_web.sh (INSTALL_GODOT=1)
+.tools/
 
 # OS / editors
 .DS_Store
@@ -13,9 +15,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local exports / builds
+# Local exports / builds (CI uploads build/web as an artifact; do not commit)
 build/
 dist/
 *.apk
 *.aab
+# Godot pack files from local exports (web pack lives under build/web/)
 *.pck
