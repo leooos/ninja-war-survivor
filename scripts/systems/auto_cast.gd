@@ -40,7 +40,7 @@ func _build_pool() -> void:
 
 
 func tick(delta: float) -> void:
-	if player == null or RunState.phase != RunState.Phase.PLAYING:
+	if player == null or (RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS):
 		return
 	for slot in RunState.active_jutsus:
 		var id := str(slot.get("id", ""))

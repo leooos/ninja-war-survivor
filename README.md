@@ -42,11 +42,13 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 |---|---|
 | Player move (WASD / arrows) | Working |
 | Dash **Shunshin** (Space / Shift) with brief i-frames from `data/jutsus_config.json` → `dash` | Working |
-| Enemy swarm (pooled Zetsu fodder, spatial hash targeting, ~100–200 alive) | Working |
+| **WaveDirector** from `phases_config` + `enemies_config` (mvp_playable only; no ⚠️ OC) | Working |
+| Phase / wave progression (Campo → Ruínas → Raízes → Madara) + elite/boss spawn rules | Working |
+| Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
 | Auto-jutsus from data: **Chuva de Kunai** + **Kage Shuriken** (`projétil`) | Working |
 | Chakra XP pickups + level-up stub (auto-bumps first jutsu; no choice UI yet) | Working |
-| Defeat → return to menu | Working |
-| Full jutsu type interpreter / special / bosses | Out of spike scope |
+| Defeat / Madara victory → return to menu | Working |
+| Full jutsu type interpreter / special / boss attack patterns | Later |
 
 Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **Esc** menu.
 

@@ -13,6 +13,7 @@ var _dash: ProgressBar
 var _info: Label
 var _toast: Label
 var _defeat: Label
+var _victory: Label
 
 
 func _ready() -> void:
@@ -40,8 +41,12 @@ func refresh() -> void:
 	var jutsu_bits: PackedStringArray = PackedStringArray()
 	for slot in RunState.active_jutsus:
 		jutsu_bits.append("%s Lv%d" % [slot.get("name", slot.get("id")), int(slot.get("level", 1))])
-	_info.text = "Lv %d  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows move · Space/Shift Dash (Shunshin) · Esc menu" % [
+	var phase_name := RunState.current_phase_id
+	if wave_director and wave_director.has_method("current_phase_name"):
+		phase_name = wave_director.current_phase_name()
+	_info.text = "Lv %d  |  %s  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows move · Space/Shift Dash (Shunshin) · Esc menu" % [
 		RunState.level,
+		phase_name,
 		RunState.current_wave,
 		swarm.alive_count() if swarm else 0,
 		", ".join(jutsu_bits),
@@ -60,6 +65,11 @@ func flash_level_up(new_level: int) -> void:
 
 func show_defeat() -> void:
 	_defeat.visible = true
+
+
+func show_victory() -> void:
+	if _victory:
+		_victory.visible = true
 
 
 func _build() -> void:
@@ -104,6 +114,16 @@ func _build() -> void:
 	_defeat.add_theme_font_size_override("font_size", 32)
 	_defeat.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	_root.add_child(_defeat)
+
+	_victory = Label.new()
+	_victory.visible = false
+	_victory.text = "Victory — Madara fallen. Returning to menu…"
+	_victory.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_victory.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_victory.add_theme_font_size_override("font_size", 32)
+	_victory.add_theme_color_override("font_color", Color(0.55, 0.9, 0.65))
+	_root.add_child(_victory)
 
 
 func _make_bar(fill: Color, tooltip: String) -> ProgressBar:
