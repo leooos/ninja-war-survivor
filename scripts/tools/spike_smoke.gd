@@ -1,10 +1,21 @@
 extends SceneTree
-## Headless smoke: WaveDirector + AutoCast + Especial charge/activate stub.
+## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp choice.
 ## Usage: godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 
 
 func _initialize() -> void:
 	call_deferred("_run")
+
+
+func _auto_resolve_level_up(run: Node, run_state: Node) -> void:
+	## Keep waves moving in headless: pick first offer whenever LevelUp is open.
+	if run_state.phase != run_state.Phase.LEVEL_UP:
+		return
+	var lu: Node = run.get_node_or_null("LevelUp")
+	if lu == null:
+		return
+	if lu.has_method("is_open") and lu.is_open() and lu.has_method("pick_first"):
+		lu.pick_first()
 
 
 func _run() -> void:
@@ -76,6 +87,46 @@ func _run() -> void:
 		push_error("spike_smoke: expected >=3 starting jutsus (projétil+aura+área), got %s" % [run_state.active_jutsus])
 		quit(1)
 		return
+
+	# Level-up offers: start loadout has 3; shuriken should appear as unlock; no ⚠️.
+	var offers: Array = run_state.build_level_up_offers(3)
+	if offers.is_empty():
+		push_error("spike_smoke: expected level-up offers")
+		quit(1)
+		return
+	if offers.size() > 3:
+		push_error("spike_smoke: offer count > 3")
+		quit(1)
+		return
+	var saw_unlock_shuriken := false
+	for o in offers:
+		var oid := str(o.get("id", ""))
+		if oid == "fuuton_kazekiri" or bool(config.jutsu_by_id(oid).get("canon", true)) == false:
+			push_error("spike_smoke: non-canon id in level-up offers: %s" % oid)
+			quit(1)
+			return
+		if not run_state.MVP_SUPPORTED_JUTSU_IDS.has(oid):
+			push_error("spike_smoke: unsupported id in level-up offers: %s" % oid)
+			quit(1)
+			return
+		if oid == "shuriken_kage_bunshin" and str(o.get("kind", "")) == "unlock":
+			saw_unlock_shuriken = true
+	if not saw_unlock_shuriken:
+		# With only 3 start jutsus, unlock should be in the full pool; shuffle may omit it from top-3.
+		# Force a deterministic unlock check separately.
+		var full_pool: Array = run_state.build_level_up_offers(99)
+		for o in full_pool:
+			if str(o.get("id", "")) == "shuriken_kage_bunshin" and str(o.get("kind", "")) == "unlock":
+				saw_unlock_shuriken = true
+		if not saw_unlock_shuriken:
+			push_error("spike_smoke: expected shuriken unlock offer in level-up pool")
+			quit(1)
+			return
+	if run_state.apply_level_up_choice({"kind": "unlock", "id": "fuuton_kazekiri"}):
+		push_error("spike_smoke: non-canon unlock must fail")
+		quit(1)
+		return
+
 	# Exercise every canon MVP-supported id (arch C: no ⚠️ / non-canon playable).
 	for id in run_state.MVP_SUPPORTED_JUTSU_IDS:
 		if not run_state.equip_jutsu(id, 1):
@@ -103,8 +154,14 @@ func _run() -> void:
 	var wave: Node = run.get_node_or_null("Systems/WaveDirector")
 	var auto_cast: Node = run.get_node_or_null("Systems/AutoCast")
 	var special: Node = run.get_node_or_null("Systems/Special")
-	if swarm == null or wave == null or auto_cast == null or special == null:
-		push_error("spike_smoke: Swarm/WaveDirector/AutoCast/Special missing")
+	var damage: Node = run.get_node_or_null("Systems/Damage")
+	var level_up_ui: Node = run.get_node_or_null("LevelUp")
+	if swarm == null or wave == null or auto_cast == null or special == null or damage == null:
+		push_error("spike_smoke: Swarm/WaveDirector/AutoCast/Special/Damage missing")
+		quit(1)
+		return
+	if level_up_ui == null:
+		push_error("spike_smoke: LevelUp UI missing")
 		quit(1)
 		return
 
@@ -121,7 +178,65 @@ func _run() -> void:
 		quit(1)
 		return
 
+	# Level-up UI: force XP → pause → pick → resume (no auto-bump).
+	var level_before := int(run_state.level)
+	var kunai_before := int(run_state.owned_jutsu_level("kunai_barrage"))
+	damage.on_chakra_collected(999.0)
+	await process_frame
+	await process_frame
+	if run_state.phase != run_state.Phase.LEVEL_UP:
+		push_error("spike_smoke: expected LEVEL_UP phase after XP dump, got %s" % run_state.phase)
+		quit(1)
+		return
+	if int(run_state.level) <= level_before:
+		push_error("spike_smoke: expected player level to increase")
+		quit(1)
+		return
+	if not level_up_ui.is_open():
+		push_error("spike_smoke: LevelUp UI should be open")
+		quit(1)
+		return
+	var ui_offers: Array = level_up_ui.current_offers()
+	if ui_offers.is_empty():
+		push_error("spike_smoke: LevelUp opened with empty offers")
+		quit(1)
+		return
+	# Prefer an upgrade of kunai if present; else first offer.
+	var pick_idx := 0
+	for i in ui_offers.size():
+		var o: Dictionary = ui_offers[i]
+		if str(o.get("id", "")) == "kunai_barrage" and str(o.get("kind", "")) == "upgrade":
+			pick_idx = i
+			break
+	if not level_up_ui.pick(pick_idx):
+		push_error("spike_smoke: LevelUp pick failed")
+		quit(1)
+		return
+	# Drain any queued multi-level choices from the XP dump.
+	var drain_frames := 0
+	while run_state.phase == run_state.Phase.LEVEL_UP and drain_frames < 32:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		drain_frames += 1
+	if run_state.phase != run_state.Phase.PLAYING and run_state.phase != run_state.Phase.BOSS:
+		push_error("spike_smoke: expected PLAYING/BOSS after level-up choice, got %s" % run_state.phase)
+		quit(1)
+		return
+	# Either kunai upgraded or another offer applied — active jutsus must still be valid.
+	if run_state.active_jutsus.is_empty():
+		push_error("spike_smoke: active_jutsus empty after level-up")
+		quit(1)
+		return
+	var kunai_after := int(run_state.owned_jutsu_level("kunai_barrage"))
+	if pick_idx >= 0 and str(ui_offers[pick_idx].get("id", "")) == "kunai_barrage":
+		if kunai_after <= kunai_before:
+			push_error("spike_smoke: expected kunai upgrade after choosing kunai offer")
+			quit(1)
+			return
+
 	# Especial: refuse empty bar, then force-charge and activate canon transform stub.
+	# XP dump above also fills special_charge — clear before the refuse check.
+	run_state.special_charge = 0.0
 	if special.try_activate():
 		push_error("spike_smoke: especial must not activate with empty charge")
 		quit(1)
@@ -155,6 +270,7 @@ func _run() -> void:
 	var frames := 0
 	var max_frames := 1200
 	while int(run_state.current_wave) < 6 and frames < max_frames:
+		_auto_resolve_level_up(run, run_state)
 		await process_frame
 		frames += 1
 
@@ -227,6 +343,7 @@ func _run() -> void:
 		# Allow a few more frames for timer drain if wave loop was short.
 		var wait_frames := 0
 		while special.is_active() and wait_frames < 600:
+			_auto_resolve_level_up(run, run_state)
 			await process_frame
 			wait_frames += 1
 	if special.is_active():

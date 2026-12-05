@@ -28,7 +28,7 @@ Stack, platform order, jutsu subset (`projétil` + `aura` + `área`), data owner
 | `scripts/autoload/` | The three Autoloads above |
 | `scripts/systems/` | AutoCast, WaveDirector, Swarm, Damage, Run controller |
 | `scripts/entities/` | Player, Enemy, Projectile, Pickup, Boss |
-| `scripts/ui/` | Boot/Menu/HUD (+ stubs for level-up / virtual controls) |
+| `scripts/ui/` | Boot/Menu/HUD/LevelUp (+ stub for virtual controls) |
 | `scripts/tools/` | Headless smoke + web export / smoke scripts |
 | `data/` | Versioned JSON (runtime source of truth) |
 | `assets/` | Art / audio (empty placeholder) |
@@ -48,12 +48,12 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
-| Chakra XP pickups + level-up stub (auto-bumps first jutsu; no choice UI yet) | Working |
+| Chakra XP pickups + **level-up choice UI** (pause; 3 offers; upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`) | Working |
 | Defeat / Madara victory → return to menu | Working |
 | Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / boss patterns | Later |
 
-Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **E/F** especial · **Esc** menu.
+Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **E/F** especial · **1/2/3** level-up choice · **Esc** menu.
 
 ## Play in the browser (Leonardo)
 

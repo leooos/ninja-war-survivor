@@ -40,6 +40,7 @@ jobs:
             scripts/entities/area_blast.gd \
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
+            scripts/ui/level_up.gd \
             scripts/tools/export_web.sh \
             scripts/tools/smoke_web_export.sh \
             scenes/run.tscn \

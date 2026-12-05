@@ -63,7 +63,11 @@ func refresh() -> void:
 
 
 func flash_level_up(new_level: int) -> void:
-	_flash_toast("Level up! → %d (auto-jutsu bumped)" % new_level, 1.4)
+	_flash_toast("Level up! → %d — escolha um jutsu" % new_level, 1.2)
+
+
+func flash_level_up_choice(summary: String) -> void:
+	_flash_toast(summary, 1.6)
 
 
 func flash_special(transform_name: String) -> void:
