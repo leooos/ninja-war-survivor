@@ -108,9 +108,6 @@ func _cast(slot: Dictionary) -> void:
 		"shuriken_kage_bunshin":
 			_cast_orbit_shuriken(damage)
 			return
-		"fuuton_kazekiri":
-			_cast_aura_continuous(damage, id)
-			return
 		"raiton_chidori_nagashi":
 			_cast_aura_pulse(damage, id)
 			return
@@ -120,6 +117,7 @@ func _cast(slot: Dictionary) -> void:
 		_:
 			pass
 
+	# Type fallbacks stay available; MVP playable pool is canon-filtered upstream.
 	if ConfigLoader.is_projectile_type(type_name):
 		_cast_kunai(damage)
 	elif ConfigLoader.is_aura_type(type_name):

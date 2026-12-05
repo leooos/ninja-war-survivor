@@ -47,7 +47,7 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
 | Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
-| Also runtime-ready: Kage Shuriken (`projétil`), Kazekiri (`aura`, non-canon) | Working |
+| Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
 | Chakra XP pickups + level-up stub (auto-bumps first jutsu; no choice UI yet) | Working |
 | Defeat / Madara victory → return to menu | Working |
 | Remaining jutsu types (linha, barreira, cura, invocação, …) / special / boss patterns | Later |

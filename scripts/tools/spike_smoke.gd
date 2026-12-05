@@ -57,12 +57,16 @@ func _run() -> void:
 		push_error("spike_smoke: expected >=3 starting jutsus (projétil+aura+área), got %s" % [run_state.active_jutsus])
 		quit(1)
 		return
-	# Exercise every runtime-supported MVP id (includes non-canon aura kazekiri + orbit shuriken).
+	# Exercise every canon MVP-supported id (arch C: no ⚠️ / non-canon playable).
 	for id in run_state.MVP_SUPPORTED_JUTSU_IDS:
 		if not run_state.equip_jutsu(id, 1):
 			push_error("spike_smoke: failed to equip %s" % id)
 			quit(1)
 			return
+	if run_state.equip_jutsu("fuuton_kazekiri", 1):
+		push_error("spike_smoke: non-canon fuuton_kazekiri must not equip in MVP")
+		quit(1)
+		return
 
 	var err := change_scene_to_file("res://scenes/run.tscn")
 	if err != OK:
@@ -104,7 +108,7 @@ func _run() -> void:
 		frames += 1
 
 	var alive: int = swarm.alive_count()
-	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi")) + int(auto_cast.cast_count("fuuton_kazekiri"))
+	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
 	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d}" % [
@@ -147,15 +151,15 @@ func _run() -> void:
 		quit(1)
 		return
 	if aura_casts <= 0:
-		push_error("spike_smoke: expected aura casts (chidori and/or kazekiri)")
+		push_error("spike_smoke: expected aura casts (raiton_chidori_nagashi)")
 		quit(1)
 		return
 	if area_casts <= 0:
 		push_error("spike_smoke: expected área casts (goukakyuu)")
 		quit(1)
 		return
-	if int(auto_cast.cast_count("fuuton_kazekiri")) <= 0:
-		push_error("spike_smoke: expected fuuton_kazekiri (aura) casts")
+	if int(auto_cast.cast_count("fuuton_kazekiri")) > 0:
+		push_error("spike_smoke: non-canon fuuton_kazekiri must not cast in MVP")
 		quit(1)
 		return
 	if int(auto_cast.cast_count("raiton_chidori_nagashi")) <= 0:

@@ -4,13 +4,12 @@ extends Node
 enum Phase { NONE, LOADING, PLAYING, LEVEL_UP, SPECIAL, BOSS, VICTORY, DEFEAT }
 
 const DEFAULT_MAX_HP := 100.0
-## MVP start loadout: one of each family (projétil / aura / área). Canon preferred.
+## MVP start loadout: one of each family (projétil / aura / área). Canon only (arch C).
 const MVP_START_JUTSU_IDS := ["kunai_barrage", "raiton_chidori_nagashi", "katon_goukakyuu"]
-## Extra runtime-supported ids (type works; may be non-canon / not in default start).
+## Extra runtime-supported MVP ids — canon only (arch decision C: avoid ⚠️ playable).
 const MVP_SUPPORTED_JUTSU_IDS := [
 	"kunai_barrage",
 	"shuriken_kage_bunshin",
-	"fuuton_kazekiri",
 	"raiton_chidori_nagashi",
 	"katon_goukakyuu",
 ]
@@ -55,6 +54,9 @@ func _mvp_starting_jutsus() -> Array:
 			continue
 		if not bool(def.get("auto_cast", false)):
 			continue
+		if bool(def.get("canon", true)) == false:
+			push_warning("RunState: skipping non-canon start jutsu %s (arch C)" % id)
+			continue
 		var type_name := str(def.get("type", ""))
 		if not ConfigLoader.is_mvp_jutsu_type(type_name):
 			push_warning("RunState: jutsu %s type '%s' not in MVP subset" % [id, type_name])
@@ -65,8 +67,12 @@ func _mvp_starting_jutsus() -> Array:
 
 func equip_jutsu(id: String, level: int = 1) -> bool:
 	## Add or replace a slot so smoke / debug can exercise supported types.
+	## MVP playable rejects non-canon (arch C).
 	var def := ConfigLoader.jutsu_by_id(id)
 	if def.is_empty():
+		return false
+	if bool(def.get("canon", true)) == false:
+		push_warning("RunState: refusing non-canon jutsu %s for MVP playable" % id)
 		return false
 	for i in active_jutsus.size():
 		var slot: Dictionary = active_jutsus[i]
