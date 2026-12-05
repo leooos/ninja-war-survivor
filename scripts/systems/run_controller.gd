@@ -8,6 +8,7 @@ const HudScript := preload("res://scripts/ui/hud.gd")
 @onready var wave_director: Node = $Systems/WaveDirector
 @onready var swarm: Node = $Systems/Swarm
 @onready var damage: Node = $Systems/Damage
+@onready var special: Node = $Systems/Special
 @onready var camera: Camera2D = $Camera2D
 
 var player: Node2D
@@ -38,6 +39,8 @@ func _ready() -> void:
 	swarm.setup(player, _world, damage)
 	damage.setup(player, swarm)
 	auto_cast.setup(player, swarm, damage, _world)
+	special.setup(player, swarm, damage)
+	special.activated.connect(_on_special_activated)
 	wave_director.setup(swarm, player)
 	wave_director.set_viewport_size(get_viewport().get_visible_rect().size)
 	if wave_director.has_signal("victory"):
@@ -45,13 +48,13 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
-	hud.bind(player, swarm, damage, wave_director)
+	hud.bind(player, swarm, damage, wave_director, special)
 
 	damage.level_up.connect(_on_level_up)
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector + AutoCast (projétil/aura/área) — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift | jutsus=%s"
+		"Run: WaveDirector + AutoCast + Especial — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift, Especial=E/F | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
@@ -65,6 +68,7 @@ func _process(delta: float) -> void:
 	wave_director.tick(delta)
 	swarm.tick(delta)
 	auto_cast.tick(delta)
+	special.tick(delta)
 	if hud:
 		hud.refresh()
 
@@ -72,6 +76,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Game.end_run_to_menu()
+		return
+	if event.is_action_pressed("special"):
+		if special and special.try_activate():
+			get_viewport().set_input_as_handled()
 
 
 func _on_hp_changed(_current: float, _maximum: float) -> void:
@@ -82,6 +90,11 @@ func _on_hp_changed(_current: float, _maximum: float) -> void:
 func _on_level_up(new_level: int) -> void:
 	if hud:
 		hud.flash_level_up(new_level)
+
+
+func _on_special_activated(_id: String, transform_name: String) -> void:
+	if hud and hud.has_method("flash_special"):
+		hud.flash_special(transform_name)
 
 
 func _on_player_died() -> void:

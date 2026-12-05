@@ -97,7 +97,7 @@ func _cast(slot: Dictionary) -> void:
 	if def.is_empty():
 		return
 	var stats := ConfigLoader.jutsu_level_stats(def, level)
-	var damage := float(stats.get("damage", 8))
+	var damage := float(stats.get("damage", 8)) * maxf(0.01, RunState.damage_multiplier)
 	var type_name := str(def.get("type", ""))
 	cast_counts[id] = int(cast_counts.get(id, 0)) + 1
 

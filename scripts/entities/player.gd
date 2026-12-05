@@ -43,7 +43,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if RunState.phase != RunState.Phase.PLAYING:
+	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
 		return
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 	_touch_cd = maxf(0.0, _touch_cd - delta)
@@ -92,7 +92,7 @@ func try_dash() -> bool:
 func apply_contact_damage(amount: float) -> void:
 	if invulnerable or _touch_cd > 0.0:
 		return
-	if RunState.phase != RunState.Phase.PLAYING:
+	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
 		return
 	_touch_cd = TOUCH_DAMAGE_COOLDOWN
 	RunState.hp = maxf(0.0, RunState.hp - amount)

@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/run_controller.gd" id="1_run"]
 [ext_resource type="Script" path="res://scripts/systems/auto_cast.gd" id="2_autocast"]
 [ext_resource type="Script" path="res://scripts/systems/wave_director.gd" id="3_wave"]
 [ext_resource type="Script" path="res://scripts/systems/swarm.gd" id="4_swarm"]
 [ext_resource type="Script" path="res://scripts/systems/damage.gd" id="5_damage"]
+[ext_resource type="Script" path="res://scripts/systems/special.gd" id="6_special"]
 
 [node name="Run" type="Node2D"]
 script = ExtResource("1_run")
@@ -25,3 +26,6 @@ script = ExtResource("4_swarm")
 
 [node name="Damage" type="Node" parent="Systems"]
 script = ExtResource("5_damage")
+
+[node name="Special" type="Node" parent="Systems"]
+script = ExtResource("6_special")
