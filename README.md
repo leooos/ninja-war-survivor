@@ -45,10 +45,12 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | **WaveDirector** from `phases_config` + `enemies_config` (mvp_playable only; no ⚠️ OC) | Working |
 | Phase / wave progression (Campo → Ruínas → Raízes → Madara) + elite/boss spawn rules | Working |
 | Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
-| Auto-jutsus from data: **Chuva de Kunai** + **Kage Shuriken** (`projétil`) | Working |
+| Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
+| Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
+| Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
 | Chakra XP pickups + level-up stub (auto-bumps first jutsu; no choice UI yet) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Full jutsu type interpreter / special / boss attack patterns | Later |
+| Remaining jutsu types (linha, barreira, cura, invocação, …) / special / boss patterns | Later |
 
 Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **Esc** menu.
 
@@ -121,7 +123,7 @@ Canonical runtime configs (git `data/` is source of truth):
 - `data/enemies_config.json` — enemy/boss catalog (`version: 0.1-esboco`)
 - `data/phases_config.json` — ordered phases (`version: 0.1-esboco`)
 
-MVP playable pool: entries with `mvp_playable: true` (avoid ⚠️ content). Spike starts with the two `projétil` jutsus above.
+MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ content). AutoCast runs the jutsu type subset `projétil` + `aura` / `aura pulsante` + `área*`; default start prefers canon ids.
 
 ## CI
 
