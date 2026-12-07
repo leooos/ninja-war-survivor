@@ -10,6 +10,7 @@ const LevelUpScript := preload("res://scripts/ui/level_up.gd")
 @onready var swarm: Node = $Systems/Swarm
 @onready var damage: Node = $Systems/Damage
 @onready var special: Node = $Systems/Special
+@onready var enemy_attacks: Node = $Systems/EnemyAttacks
 @onready var camera: Camera2D = $Camera2D
 
 var player: Node2D
@@ -40,7 +41,8 @@ func _ready() -> void:
 	camera.position = Vector2.ZERO
 	camera.make_current()
 
-	swarm.setup(player, _world, damage)
+	enemy_attacks.setup(player, _world, damage)
+	swarm.setup(player, _world, damage, enemy_attacks)
 	damage.setup(player, swarm)
 	auto_cast.setup(player, swarm, damage, _world)
 	special.setup(player, swarm, damage)
@@ -76,6 +78,7 @@ func _process(delta: float) -> void:
 	wave_director.set_viewport_size(get_viewport().get_visible_rect().size)
 	wave_director.tick(delta)
 	swarm.tick(delta)
+	enemy_attacks.tick(delta)
 	auto_cast.tick(delta)
 	special.tick(delta)
 	if hud:

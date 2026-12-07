@@ -25,6 +25,14 @@ func apply_player_contact(amount: float) -> void:
 		player.apply_contact_damage(amount)
 
 
+func apply_attack_damage(amount: float) -> void:
+	## Enemy pattern attacks (R/C). Honors dash i-frames; separate from contact CD.
+	if player and player.has_method("apply_attack_damage"):
+		player.apply_attack_damage(amount)
+	elif player and player.has_method("apply_contact_damage"):
+		player.apply_contact_damage(amount)
+
+
 func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -> bool:
 	if enemy == null or not enemy.alive:
 		return false

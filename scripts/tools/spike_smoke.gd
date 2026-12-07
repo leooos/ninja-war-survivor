@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp choice.
+## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp + enemy R/C telegraph.
 ## Usage: godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 
 
@@ -155,9 +155,10 @@ func _run() -> void:
 	var auto_cast: Node = run.get_node_or_null("Systems/AutoCast")
 	var special: Node = run.get_node_or_null("Systems/Special")
 	var damage: Node = run.get_node_or_null("Systems/Damage")
+	var enemy_attacks: Node = run.get_node_or_null("Systems/EnemyAttacks")
 	var level_up_ui: Node = run.get_node_or_null("LevelUp")
-	if swarm == null or wave == null or auto_cast == null or special == null or damage == null:
-		push_error("spike_smoke: Swarm/WaveDirector/AutoCast/Special/Damage missing")
+	if swarm == null or wave == null or auto_cast == null or special == null or damage == null or enemy_attacks == null:
+		push_error("spike_smoke: Swarm/WaveDirector/AutoCast/Special/Damage/EnemyAttacks missing")
 		quit(1)
 		return
 	if level_up_ui == null:
@@ -165,9 +166,9 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Fast waves — headless frame deltas vary; drive by accumulated process time.
+	# Keep default wave duration during level-up + telegraph tests; speed up later.
 	if wave.has_method("set_wave_duration"):
-		wave.set_wave_duration(0.2)
+		wave.set_wave_duration(60.0)
 
 	if str(run_state.current_phase_id) != "campo_batalha":
 		push_error("spike_smoke: expected phase campo_batalha, got %s" % run_state.current_phase_id)
@@ -234,6 +235,122 @@ func _run() -> void:
 			quit(1)
 			return
 
+	# Enemy attacks R/C: telegraph → hit, then invulnerable dodge.
+	var player: Node2D = run.get_node_or_null("World/Player")
+	if player == null:
+		# Player is under World created at runtime; find by name.
+		for c in run.get_children():
+			if str(c.name) == "World":
+				player = c.get_node_or_null("Player")
+				break
+	if player == null:
+		push_error("spike_smoke: Player missing for attack telegraph test")
+		quit(1)
+		return
+	var spawn_wait := 0
+	while swarm.alive_count() <= 0 and spawn_wait < 180:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		spawn_wait += 1
+	var fodder: Node2D = swarm.first_alive("zetsu_branco")
+	if fodder == null:
+		fodder = swarm.first_alive()
+	if fodder == null:
+		push_error("spike_smoke: no alive enemy for telegraph test")
+		quit(1)
+		return
+	if enemy_attacks.supported_attack_count(fodder) <= 0:
+		push_error("spike_smoke: expected supported attacks on fodder (melee/circle)")
+		quit(1)
+		return
+	# Freeze player jutsus so AutoCast cannot delete the test subject mid-telegraph.
+	auto_cast.enabled = false
+	fodder.hp = 99999.0
+	fodder.max_hp = 99999.0
+	fodder.move_speed = 0.0
+	fodder.contact_damage = 0.0
+	# Place outside contact range but inside circle telegraph.
+	fodder.global_position = player.global_position + Vector2(50, 0)
+	player.invulnerable = false
+	player.set("_touch_cd", 0.0)
+	player.set("_iframe_flash", 0.0)
+	var hp_before_hit := float(run_state.hp)
+	var tel_before := int(enemy_attacks.telegraphs_started)
+	if not enemy_attacks.force_begin_attack(fodder, "mokuton_espinhos"):
+		# Fallback: any circle C on this enemy.
+		var began := false
+		for atk in fodder.attack_defs:
+			if str(atk.get("kind", "")) == "C" and str(atk.get("pattern", "")) == "circle":
+				began = enemy_attacks.force_begin_attack(fodder, str(atk.get("id", "")))
+				break
+		if not began:
+			push_error("spike_smoke: failed to force charged circle attack")
+			quit(1)
+			return
+	if int(enemy_attacks.telegraphs_started) <= tel_before:
+		push_error("spike_smoke: expected telegraph to start for kind C")
+		quit(1)
+		return
+	if enemy_attacks.enemy_attack_phase(fodder) != enemy_attacks.Phase.TELEGRAPH:
+		push_error("spike_smoke: expected TELEGRAPH phase after forcing C attack")
+		quit(1)
+		return
+	# Wait through telegraph → recovery/idle (hit should land).
+	var resolve_frames := 0
+	while int(enemy_attacks.attacks_resolved) < 1 and resolve_frames < 240:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		resolve_frames += 1
+	if int(enemy_attacks.attacks_resolved) < 1:
+		push_error("spike_smoke: charged attack did not resolve")
+		quit(1)
+		return
+	if float(run_state.hp) >= hp_before_hit:
+		push_error("spike_smoke: expected telegraph hit to damage player (hp %.1f → %.1f)" % [
+			hp_before_hit, run_state.hp
+		])
+		quit(1)
+		return
+	if int(enemy_attacks.hits_landed) < 1:
+		push_error("spike_smoke: expected hits_landed >= 1 after telegraph resolve")
+		quit(1)
+		return
+	# Dodge path: force another C while dash i-frames are on.
+	await process_frame
+	fodder.global_position = player.global_position + Vector2(50, 0)
+	player.invulnerable = true
+	var hp_before_dodge := float(run_state.hp)
+	var dodged_before := int(enemy_attacks.hits_dodged)
+	if not enemy_attacks.force_begin_attack(fodder, "mokuton_espinhos"):
+		push_error("spike_smoke: failed to force second charged attack for dodge")
+		quit(1)
+		return
+	var dodge_frames := 0
+	var resolved_before := int(enemy_attacks.attacks_resolved)
+	while int(enemy_attacks.attacks_resolved) <= resolved_before and dodge_frames < 240:
+		# Keep i-frames stuck on for the whole telegraph window.
+		player.invulnerable = true
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		dodge_frames += 1
+	if int(enemy_attacks.attacks_resolved) <= resolved_before:
+		push_error("spike_smoke: dodge-path attack did not resolve")
+		quit(1)
+		return
+	if float(run_state.hp) < hp_before_dodge - 0.01:
+		push_error("spike_smoke: i-frames should dodge telegraph hit")
+		quit(1)
+		return
+	if int(enemy_attacks.hits_dodged) <= dodged_before:
+		push_error("spike_smoke: expected hits_dodged increment on i-frame telegraph")
+		quit(1)
+		return
+	player.invulnerable = false
+	auto_cast.enabled = true
+	# Fast waves for progression smoke — headless frame deltas vary.
+	if wave.has_method("set_wave_duration"):
+		wave.set_wave_duration(0.2)
+
 	# Especial: refuse empty bar, then force-charge and activate canon transform stub.
 	# XP dump above also fills special_charge — clear before the refuse check.
 	run_state.special_charge = 0.0
@@ -278,7 +395,7 @@ func _run() -> void:
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d" % [
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -290,6 +407,11 @@ func _run() -> void:
 		aura_casts,
 		area_casts,
 		int(special.activations),
+		int(enemy_attacks.telegraphs_started),
+		int(enemy_attacks.attacks_resolved),
+		int(enemy_attacks.hits_landed),
+		int(enemy_attacks.hits_dodged),
+		int(enemy_attacks.attacks_skipped),
 	])
 	if alive <= 0:
 		push_error("spike_smoke: expected enemies to spawn")

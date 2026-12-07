@@ -92,9 +92,21 @@ func try_dash() -> bool:
 func apply_contact_damage(amount: float) -> void:
 	if invulnerable or _touch_cd > 0.0:
 		return
+	_apply_damage(amount, true)
+
+
+func apply_attack_damage(amount: float) -> void:
+	## Pattern / telegraph hits: respect dash i-frames, ignore contact touch CD.
+	if invulnerable:
+		return
+	_apply_damage(amount, false)
+
+
+func _apply_damage(amount: float, from_contact: bool) -> void:
 	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
 		return
-	_touch_cd = TOUCH_DAMAGE_COOLDOWN
+	if from_contact:
+		_touch_cd = TOUCH_DAMAGE_COOLDOWN
 	RunState.hp = maxf(0.0, RunState.hp - amount)
 	hp_changed.emit(RunState.hp, RunState.max_hp)
 	_iframe_flash = 0.25
