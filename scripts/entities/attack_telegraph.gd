@@ -1,7 +1,10 @@
 extends Node2D
 ## Pooled telegraph / hit flash for enemy pattern attacks. Owned by EnemyAttacks.
 
-enum Pattern { MELEE, CIRCLE, CONE, ARC, LINE, FAN, PULL, METEOR, ARENA_HALF, TELEPORT }
+enum Pattern {
+	MELEE, CIRCLE, CONE, ARC, LINE, FAN, PULL, METEOR, ARENA_HALF, TELEPORT,
+	TRAP, ARENA_SHRINK, CLONE_SHADOW,
+}
 
 var active: bool = false
 var pattern: int = Pattern.CIRCLE
@@ -103,7 +106,7 @@ func _apply_hit_colors() -> void:
 func _rebuild() -> void:
 	var poly := PackedVector2Array()
 	match pattern:
-		Pattern.MELEE, Pattern.CIRCLE, Pattern.PULL, Pattern.METEOR, Pattern.TELEPORT:
+		Pattern.MELEE, Pattern.CIRCLE, Pattern.PULL, Pattern.METEOR, Pattern.TELEPORT, Pattern.TRAP, Pattern.CLONE_SHADOW:
 			poly = _circle_poly(radius)
 		Pattern.CONE:
 			poly = _wedge_poly(length, half_angle)
@@ -113,6 +116,9 @@ func _rebuild() -> void:
 			poly = _line_poly(length, 18.0)
 		Pattern.ARENA_HALF:
 			poly = _half_plane_poly(length, radius)
+		Pattern.ARENA_SHRINK:
+			# Safe core disc — forest fills outside after resolve.
+			poly = _circle_poly(radius)
 		_:
 			poly = _circle_poly(radius)
 	_body.polygon = poly

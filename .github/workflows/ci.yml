@@ -40,6 +40,7 @@ jobs:
             scripts/entities/aura_field.gd \
             scripts/entities/area_blast.gd \
             scripts/entities/attack_telegraph.gd \
+            scripts/entities/attack_hazard.gd \
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
             scripts/ui/level_up.gd \
