@@ -104,15 +104,21 @@ func _run() -> void:
 	var saw_unlock_shuriken := false
 	for o in offers:
 		var oid := str(o.get("id", ""))
+		var okind := str(o.get("kind", ""))
 		if oid == "fuuton_kazekiri" or bool(config.jutsu_by_id(oid).get("canon", true)) == false:
 			push_error("spike_smoke: non-canon id in level-up offers: %s" % oid)
 			quit(1)
 			return
-		if not run_state.MVP_SUPPORTED_JUTSU_IDS.has(oid):
+		if okind == "evolution":
+			if not config.is_mvp_runtime_jutsu(config.jutsu_by_id(oid), true):
+				push_error("spike_smoke: evolution offer result not MVP-ready: %s" % oid)
+				quit(1)
+				return
+		elif not run_state.MVP_SUPPORTED_JUTSU_IDS.has(oid):
 			push_error("spike_smoke: unsupported id in level-up offers: %s" % oid)
 			quit(1)
 			return
-		if oid == "shuriken_kage_bunshin" and str(o.get("kind", "")) == "unlock":
+		if oid == "shuriken_kage_bunshin" and okind == "unlock":
 			saw_unlock_shuriken = true
 	if not saw_unlock_shuriken:
 		# With only 3 start jutsus, unlock should be in the full pool; shuffle may omit it from top-3.
@@ -129,6 +135,68 @@ func _run() -> void:
 		push_error("spike_smoke: non-canon unlock must fail")
 		quit(1)
 		return
+
+	# Evolution offers: force Rasenshuriken requires met → offer → accept (keep prereqs).
+	# Prerequisites are not in MVP_SUPPORTED; inject levels directly for the smoke path.
+	if not run_state.eligible_evolution_offers().is_empty():
+		push_error("spike_smoke: expected no evolution offers before injecting requires")
+		quit(1)
+		return
+	run_state.active_jutsus.append({"id": "rasengan", "level": 9, "name": "Rasengan"})
+	run_state.active_jutsus.append({"id": "fuuton_shinkuuha", "level": 9, "name": "Fuuton: Shinkuuha"})
+	if not run_state.evolution_requires_met(["rasengan:9", "fuuton_shinkuuha:9"]):
+		push_error("spike_smoke: rasenshuriken requires should be met after inject")
+		quit(1)
+		return
+	var evo_eligible: Array = run_state.eligible_evolution_offers()
+	var saw_rasenshuriken := false
+	for evo in evo_eligible:
+		if str(evo.get("id", "")) == "rasenshuriken" and str(evo.get("kind", "")) == "evolution":
+			saw_rasenshuriken = true
+	if not saw_rasenshuriken:
+		push_error("spike_smoke: expected rasenshuriken evolution when requires met")
+		quit(1)
+		return
+	# tajuu_kage_bunshin is invocação — must NOT be MVP-eligible even if requires were met.
+	for evo in evo_eligible:
+		if str(evo.get("id", "")) == "tajuu_kage_bunshin":
+			push_error("spike_smoke: tajuu_kage_bunshin (invocação) must not be MVP evolution offer")
+			quit(1)
+			return
+	var evo_offers: Array = run_state.build_level_up_offers(3)
+	if evo_offers.is_empty() or str(evo_offers[0].get("kind", "")) != "evolution":
+		push_error("spike_smoke: expected evolution preferred in first offer slot")
+		quit(1)
+		return
+	if str(evo_offers[0].get("id", "")) != "rasenshuriken":
+		push_error("spike_smoke: expected rasenshuriken first when only that evolution is eligible")
+		quit(1)
+		return
+	var prereq_rasengan_before := int(run_state.owned_jutsu_level("rasengan"))
+	var prereq_shinkuu_before := int(run_state.owned_jutsu_level("fuuton_shinkuuha"))
+	if not run_state.apply_level_up_choice(evo_offers[0]):
+		push_error("spike_smoke: applying rasenshuriken evolution failed")
+		quit(1)
+		return
+	if int(run_state.owned_jutsu_level("rasenshuriken")) != 1:
+		push_error("spike_smoke: expected rasenshuriken at level 1 after evolution")
+		quit(1)
+		return
+	if int(run_state.owned_jutsu_level("rasengan")) != prereq_rasengan_before:
+		push_error("spike_smoke: evolution must keep prerequisite rasengan")
+		quit(1)
+		return
+	if int(run_state.owned_jutsu_level("fuuton_shinkuuha")) != prereq_shinkuu_before:
+		push_error("spike_smoke: evolution must keep prerequisite fuuton_shinkuuha")
+		quit(1)
+		return
+	# Result must not appear as a random unlock (evolution-gated only).
+	for o in run_state.build_level_up_offers(99):
+		if str(o.get("id", "")) == "rasenshuriken" and str(o.get("kind", "")) == "unlock":
+			push_error("spike_smoke: rasenshuriken must not appear as unlock")
+			quit(1)
+			return
+	print("spike_smoke: evolution offer OK (rasenshuriken)")
 
 	# Exercise every canon MVP-supported id (arch C: no ⚠️ / non-canon playable).
 	for id in run_state.MVP_SUPPORTED_JUTSU_IDS:
@@ -182,9 +250,28 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Level-up UI: force XP → pause → pick → resume (no auto-bump).
+	# Level-up UI: force Kirin requires → XP → pause → pick evolution → resume.
+	# goukakyuu is already owned; inject raiton_kirin_mini:9 (non-MVP type) for the require check.
+	if int(run_state.owned_jutsu_level("katon_goukakyuu")) < 9:
+		# Bump without going through MVP-only equip filters for the require level.
+		for i in run_state.active_jutsus.size():
+			var slot: Dictionary = run_state.active_jutsus[i]
+			if str(slot.get("id", "")) == "katon_goukakyuu":
+				slot["level"] = 9
+				run_state.active_jutsus[i] = slot
+				break
+	run_state.active_jutsus.append({
+		"id": "raiton_kirin_mini",
+		"level": 9,
+		"name": "Raiton: Raio Guiado",
+	})
+	if not run_state.evolution_requires_met(["raiton_kirin_mini:9", "katon_goukakyuu:9"]):
+		push_error("spike_smoke: expected Kirin requires met before UI level-up")
+		quit(1)
+		return
+
 	var level_before := int(run_state.level)
-	var kunai_before := int(run_state.owned_jutsu_level("kunai_barrage"))
+	var goukakyuu_before := int(run_state.owned_jutsu_level("katon_goukakyuu"))
 	damage.on_chakra_collected(999.0)
 	await process_frame
 	await process_frame
@@ -205,15 +292,31 @@ func _run() -> void:
 		push_error("spike_smoke: LevelUp opened with empty offers")
 		quit(1)
 		return
-	# Prefer an upgrade of kunai if present; else first offer.
-	var pick_idx := 0
+	# Prefer Kirin evolution (should be front-loaded when eligible).
+	var pick_idx := -1
 	for i in ui_offers.size():
 		var o: Dictionary = ui_offers[i]
-		if str(o.get("id", "")) == "kunai_barrage" and str(o.get("kind", "")) == "upgrade":
+		if str(o.get("id", "")) == "kirin" and str(o.get("kind", "")) == "evolution":
 			pick_idx = i
 			break
+	if pick_idx < 0:
+		push_error("spike_smoke: expected kirin evolution in LevelUp offers, got %s" % [ui_offers])
+		quit(1)
+		return
+	if pick_idx != 0:
+		push_error("spike_smoke: expected evolution offer in slot 0 (priority), got index %d" % pick_idx)
+		quit(1)
+		return
 	if not level_up_ui.pick(pick_idx):
-		push_error("spike_smoke: LevelUp pick failed")
+		push_error("spike_smoke: LevelUp pick of kirin evolution failed")
+		quit(1)
+		return
+	if int(run_state.owned_jutsu_level("kirin")) != 1:
+		push_error("spike_smoke: expected kirin at level 1 after UI evolution pick")
+		quit(1)
+		return
+	if int(run_state.owned_jutsu_level("katon_goukakyuu")) != goukakyuu_before:
+		push_error("spike_smoke: Kirin evolution must keep prerequisite goukakyuu")
 		quit(1)
 		return
 	# Drain any queued multi-level choices from the XP dump.
@@ -226,17 +329,11 @@ func _run() -> void:
 		push_error("spike_smoke: expected PLAYING/BOSS after level-up choice, got %s" % run_state.phase)
 		quit(1)
 		return
-	# Either kunai upgraded or another offer applied — active jutsus must still be valid.
 	if run_state.active_jutsus.is_empty():
 		push_error("spike_smoke: active_jutsus empty after level-up")
 		quit(1)
 		return
-	var kunai_after := int(run_state.owned_jutsu_level("kunai_barrage"))
-	if pick_idx >= 0 and str(ui_offers[pick_idx].get("id", "")) == "kunai_barrage":
-		if kunai_after <= kunai_before:
-			push_error("spike_smoke: expected kunai upgrade after choosing kunai offer")
-			quit(1)
-			return
+	print("spike_smoke: LevelUp UI evolution pick OK (kirin)")
 
 	# Virtual controls: inject stick/dash/special actions (no real touch in headless).
 	var virtual_controls: Node = run.get_node_or_null("VirtualControls")

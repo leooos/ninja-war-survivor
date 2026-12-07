@@ -142,7 +142,9 @@ func _on_level_up_choice(choice: Dictionary) -> void:
 		hud.refresh()
 		var kind := str(choice.get("kind", ""))
 		var label := str(choice.get("name", choice.get("id", "?")))
-		if kind == "upgrade":
+		if kind == "evolution":
+			hud.flash_level_up_choice("✦ %s" % label)
+		elif kind == "upgrade":
 			hud.flash_level_up_choice("↑ %s Lv%d" % [label, int(choice.get("to_level", 1))])
 		else:
 			hud.flash_level_up_choice("+ %s" % label)

@@ -814,11 +814,188 @@
       ],
       "damage_gain_total_lv1_to_lv9": 0,
       "damage_at_lv9": 0
+    },
+    {
+      "id": "rasenshuriken",
+      "name": "Fuuton: Rasenshuriken",
+      "element": "Vento",
+      "type": "projétil",
+      "auto_cast": true,
+      "description": "Esfera de vento cortante no inimigo mais próximo. Evolução de Rasengan + Shinkuuha.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 55,
+          "cooldown": 3.5
+        },
+        {
+          "level": 2,
+          "damage": 65,
+          "cooldown": 3.35
+        },
+        {
+          "level": 3,
+          "damage": 75,
+          "cooldown": 3.2
+        },
+        {
+          "level": 4,
+          "damage": 85,
+          "cooldown": 3.05
+        },
+        {
+          "level": 5,
+          "damage": 95,
+          "cooldown": 2.9
+        },
+        {
+          "level": 6,
+          "damage": 105,
+          "cooldown": 2.75
+        },
+        {
+          "level": 7,
+          "damage": 115,
+          "cooldown": 2.6
+        },
+        {
+          "level": 8,
+          "damage": 125,
+          "cooldown": 2.45
+        },
+        {
+          "level": 9,
+          "damage": 135,
+          "cooldown": 2.3
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 80,
+      "damage_at_lv9": 135,
+      "note": "Evolution result; MVP runtime via projétil fallback."
+    },
+    {
+      "id": "kirin",
+      "name": "Raiton: Kirin",
+      "element": "Raio",
+      "type": "área frontal",
+      "auto_cast": true,
+      "description": "Raio guiado explode à frente. Evolução de Raio Guiado + Goukakyuu.",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 70,
+          "cooldown": 5.0
+        },
+        {
+          "level": 2,
+          "damage": 82,
+          "cooldown": 4.8
+        },
+        {
+          "level": 3,
+          "damage": 94,
+          "cooldown": 4.6
+        },
+        {
+          "level": 4,
+          "damage": 106,
+          "cooldown": 4.4
+        },
+        {
+          "level": 5,
+          "damage": 118,
+          "cooldown": 4.2
+        },
+        {
+          "level": 6,
+          "damage": 130,
+          "cooldown": 4.0
+        },
+        {
+          "level": 7,
+          "damage": 142,
+          "cooldown": 3.8
+        },
+        {
+          "level": 8,
+          "damage": 154,
+          "cooldown": 3.6
+        },
+        {
+          "level": 9,
+          "damage": 166,
+          "cooldown": 3.4
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 96,
+      "damage_at_lv9": 166,
+      "note": "Evolution result; MVP runtime via área fallback."
+    },
+    {
+      "id": "tajuu_kage_bunshin",
+      "name": "Tajuu Kage Bunshin no Jutsu",
+      "element": "Nenhum",
+      "type": "invocação",
+      "auto_cast": true,
+      "description": "Vários clones. Evolução de Kage Bunshin + Kunai. Fora do subset MVP (invocação).",
+      "canon": true,
+      "levels": [
+        {
+          "level": 1,
+          "damage": 20,
+          "cooldown": 8.0
+        },
+        {
+          "level": 2,
+          "damage": 24,
+          "cooldown": 7.75
+        },
+        {
+          "level": 3,
+          "damage": 28,
+          "cooldown": 7.5
+        },
+        {
+          "level": 4,
+          "damage": 32,
+          "cooldown": 7.25
+        },
+        {
+          "level": 5,
+          "damage": 36,
+          "cooldown": 7.0
+        },
+        {
+          "level": 6,
+          "damage": 40,
+          "cooldown": 6.75
+        },
+        {
+          "level": 7,
+          "damage": 44,
+          "cooldown": 6.5
+        },
+        {
+          "level": 8,
+          "damage": 48,
+          "cooldown": 6.25
+        },
+        {
+          "level": 9,
+          "damage": 52,
+          "cooldown": 6.0
+        }
+      ],
+      "damage_gain_total_lv1_to_lv9": 32,
+      "damage_at_lv9": 52,
+      "note": "Evolution result; type invocação — not MVP-offerable until runtime expands."
     }
   ],
   "evolutions": [
     {
-      "result": "Rasenshuriken",
+      "result": "rasenshuriken",
       "requires": [
         "rasengan:9",
         "fuuton_shinkuuha:9"
@@ -826,7 +1003,7 @@
       "canon": true
     },
     {
-      "result": "Kirin",
+      "result": "kirin",
       "requires": [
         "raiton_kirin_mini:9",
         "katon_goukakyuu:9"
@@ -834,7 +1011,7 @@
       "canon": true
     },
     {
-      "result": "Tajuu Kage Bunshin",
+      "result": "tajuu_kage_bunshin",
       "requires": [
         "kage_bunshin:9",
         "kunai_barrage:9"
