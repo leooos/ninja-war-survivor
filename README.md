@@ -28,7 +28,7 @@ Stack, platform order, jutsu subset (`projétil` + `aura` + `área`), data owner
 | `scripts/autoload/` | The three Autoloads above |
 | `scripts/systems/` | AutoCast, WaveDirector, Swarm, Damage, EnemyAttacks, Special, Run controller |
 | `scripts/entities/` | Player, Enemy, Projectile, Pickup, Boss |
-| `scripts/ui/` | Boot/Menu/HUD/LevelUp (+ stub for virtual controls) |
+| `scripts/ui/` | Boot/Menu/HUD/LevelUp/VirtualControls (stick + A/B) |
 | `scripts/tools/` | Headless smoke + web export / smoke scripts |
 | `data/` | Versioned JSON (runtime source of truth) |
 | `assets/` | Art / audio (empty placeholder) |
@@ -40,8 +40,8 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 
 | Feature | Status |
 |---|---|
-| Player move (WASD / arrows) | Working |
-| Dash **Shunshin** (Space / Shift) with brief i-frames from `data/jutsus_config.json` → `dash` | Working |
+| Player move (WASD / arrows / virtual stick on touch) | Working |
+| Dash **Shunshin** (Space / Shift / virtual **A**) with brief i-frames from `data/jutsus_config.json` → `dash` | Working |
 | **WaveDirector** from `phases_config` + `enemies_config` (mvp_playable only; no ⚠️ OC) | Working |
 | Phase / wave progression (Campo → Ruínas → Raízes → Madara) + elite/boss spawn rules | Working |
 | Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
@@ -52,11 +52,14 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; upgrade/unlock from MVP pool) | Working |
-| **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`) | Working |
+| **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
+| **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / trap·clone_shadow·arena_shrink polish | Later |
+| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / trap·clone_shadow·arena_shrink polish / Android export | Later |
 
-Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **E/F** especial · **1/2/3** level-up choice · **Esc** menu.
+Controls in-run: **WASD/Arrows** or **virtual stick** move · **Space/Shift** or **A** dash · **E/F** or **B** especial · **1/2/3** level-up choice · **Esc** menu.
+
+Touch overlay show/hide: visible when `DisplayServer.is_touchscreen_available()`, `OS.has_feature("mobile")`, or viewport width ≤ 900; hidden (non-blocking) on wide desktop mouse. Level-up overlay stays above and keeps 1/2/3 + clicks.
 
 ## Play in the browser (Leonardo)
 

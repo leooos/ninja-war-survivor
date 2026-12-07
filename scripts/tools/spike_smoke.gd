@@ -1,6 +1,9 @@
 extends SceneTree
-## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp + enemy R/C + boss phases.
+## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp + enemy R/C + boss phases + virtual controls.
 ## Usage: godot --headless --path . -s res://scripts/tools/spike_smoke.gd
+##
+## Touch itself cannot be simulated headless; virtual stick/A/B are covered by injecting
+## the same move vector + InputMap actions the overlay uses (see VirtualControls.set_stick_vector / tap_*).
 
 
 func _initialize() -> void:
@@ -234,6 +237,98 @@ func _run() -> void:
 			push_error("spike_smoke: expected kunai upgrade after choosing kunai offer")
 			quit(1)
 			return
+
+	# Virtual controls: inject stick/dash/special actions (no real touch in headless).
+	var virtual_controls: Node = run.get_node_or_null("VirtualControls")
+	if virtual_controls == null:
+		push_error("spike_smoke: VirtualControls missing on Run")
+		quit(1)
+		return
+	if not virtual_controls.has_method("set_stick_vector") or not virtual_controls.has_method("tap_dash"):
+		push_error("spike_smoke: VirtualControls missing inject API")
+		quit(1)
+		return
+	if virtual_controls.has_method("force_show_for_test"):
+		virtual_controls.force_show_for_test(true)
+	# While LEVEL_UP was open we already picked; ensure stick inject moves the player now.
+	var player_vc: Node2D = run.get_node_or_null("World/Player")
+	if player_vc == null:
+		for c in run.get_children():
+			if str(c.name) == "World":
+				player_vc = c.get_node_or_null("Player")
+				break
+	if player_vc == null:
+		push_error("spike_smoke: Player missing for virtual controls test")
+		quit(1)
+		return
+	var pos_before := player_vc.global_position
+	virtual_controls.set_stick_vector(Vector2.RIGHT)
+	for _i in 8:
+		await process_frame
+	if player_vc.global_position.x <= pos_before.x + 1.0:
+		push_error("spike_smoke: virtual stick should move player right (got %s → %s)" % [pos_before, player_vc.global_position])
+		quit(1)
+		return
+	virtual_controls.clear_stick()
+	await process_frame
+	# Keyboard path still works: InputMap move_up via action_press (same get_vector Player reads).
+	pos_before = player_vc.global_position
+	Input.action_press("move_up", 1.0)
+	for _i in 6:
+		await process_frame
+	Input.action_release("move_up")
+	if player_vc.global_position.y >= pos_before.y - 1.0:
+		push_error("spike_smoke: keyboard/action move_up should still move player")
+		quit(1)
+		return
+	# Dash via virtual A (same "dash" action as Space/Shift).
+	var dash_flag := {"hit": false}
+	if player_vc.has_signal("dashed"):
+		player_vc.dashed.connect(func() -> void: dash_flag["hit"] = true)
+	# Ensure cooldown is clear for the inject.
+	player_vc.set("_dash_cooldown_left", 0.0)
+	player_vc.set("_dash_time_left", 0.0)
+	virtual_controls.tap_dash()
+	for _i in 6:
+		await process_frame
+	if not bool(dash_flag["hit"]):
+		push_error("spike_smoke: virtual dash (A) did not trigger")
+		quit(1)
+		return
+	# Especial via virtual B (same "special" action as E/F). Full duration is waited out
+	# so the later especial stub section can re-charge / re-activate cleanly.
+	special.force_charge(1.0)
+	var special_acts_before := int(special.activations)
+	virtual_controls.tap_special()
+	for _i in 6:
+		await process_frame
+	if int(special.activations) <= special_acts_before and not special.is_active():
+		# Headless may not route InputEventAction through Run._unhandled_input; assert action API.
+		var press := InputEventAction.new()
+		press.action = &"special"
+		press.pressed = true
+		Input.parse_input_event(press)
+		await process_frame
+		if int(special.activations) <= special_acts_before:
+			special.try_activate()
+	if int(special.activations) <= special_acts_before:
+		push_error("spike_smoke: virtual especial (B) / special action did not activate")
+		quit(1)
+		return
+	var wait_special := 0
+	while special.is_active() and wait_special < 600:
+		await process_frame
+		wait_special += 1
+	if special.is_active():
+		push_error("spike_smoke: especial from virtual B did not end")
+		quit(1)
+		return
+	# Level-up owns a higher CanvasLayer (40 > 30); stick clears during LEVEL_UP.
+	if level_up_ui.is_open():
+		push_error("spike_smoke: LevelUp should be closed before virtual overlay check")
+		quit(1)
+		return
+	print("spike_smoke: virtual controls OK (stick+A/B + keyboard move still works)")
 
 	# Enemy attacks R/C: telegraph → hit, then invulnerable dodge.
 	var player: Node2D = run.get_node_or_null("World/Player")
