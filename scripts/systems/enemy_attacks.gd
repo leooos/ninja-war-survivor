@@ -4,8 +4,10 @@ extends Node
 ## Bosses: phases (hp_threshold) + extras on a slower cadence (every EXTRA_CADENCE).
 
 const TelegraphScript := preload("res://scripts/entities/attack_telegraph.gd")
+const HazardScript := preload("res://scripts/entities/attack_hazard.gd")
 
 const TELEGRAPH_POOL := 64
+const HAZARD_POOL := 24
 const BASE_DAMAGE := 6.0
 const R_WINDUP := 0.12
 const RECOVERY := 0.35
@@ -26,6 +28,9 @@ const SUPPORTED_PATTERNS := {
 	"pull": true,
 	"meteor": true,
 	"arena_half": true,
+	"trap": true,
+	"arena_shrink": true,
+	"clone_shadow": true,
 }
 
 const MELEE_RADIUS := 28.0
@@ -44,6 +49,17 @@ const ARENA_HALF_REACH := 420.0
 const ARENA_HALF_WIDTH := 280.0
 const TELEPORT_MELEE := 34.0
 const TELEPORT_OFFSET := 42.0
+const TRAP_RADIUS := 58.0
+const TRAP_DURATION := 2.4
+const TRAP_TICK := 0.4
+const TRAP_SLOW_MULT := 0.45
+const TRAP_SLOW_SEC := 0.35
+const ARENA_SAFE_RADIUS := 130.0
+const ARENA_OUTER_RADIUS := 270.0
+const ARENA_SHRINK_DURATION := 3.0
+const ARENA_SHRINK_TICK := 0.35
+const CLONE_OFFSET := 48.0
+const CLONE_RADIUS := 42.0
 
 ## Pattern → max start range (must be near enough to commit).
 const START_RANGE := {
@@ -57,6 +73,9 @@ const START_RANGE := {
 	"pull": 180.0,
 	"meteor": 9999.0,
 	"arena_half": 9999.0,
+	"trap": 260.0,
+	"arena_shrink": 9999.0,
+	"clone_shadow": 220.0,
 }
 
 enum Phase { IDLE, WINDUP, TELEGRAPH, RECOVERY }
@@ -66,6 +85,8 @@ var damage_system: Node
 var _world: Node2D
 var _telegraphs: Array = []
 var _inactive_telegraphs: Array = []
+var _hazards: Array = []
+var _inactive_hazards: Array = []
 ## enemy instance_id -> runtime attack state
 var _states: Dictionary = {}
 
@@ -78,6 +99,8 @@ var attacks_skipped: int = 0
 var phase_switches: int = 0
 var extras_used: int = 0
 var exotic_resolved: int = 0
+var hazards_spawned: int = 0
+var hazard_ticks: int = 0
 
 
 func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
@@ -94,6 +117,8 @@ func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
 	phase_switches = 0
 	extras_used = 0
 	exotic_resolved = 0
+	hazards_spawned = 0
+	hazard_ticks = 0
 
 
 func _build_pools() -> void:
@@ -103,6 +128,12 @@ func _build_pools() -> void:
 		t.deactivate()
 		_telegraphs.append(t)
 		_inactive_telegraphs.append(t)
+	for i in HAZARD_POOL:
+		var h: Node2D = HazardScript.new()
+		_world.add_child(h)
+		h.deactivate()
+		_hazards.append(h)
+		_inactive_hazards.append(h)
 
 
 func register_enemy(enemy: Node2D, attack_defs: Array, enemy_def: Dictionary = {}) -> void:
@@ -171,6 +202,7 @@ func tick(delta: float) -> void:
 	for id in dead_ids:
 		_states.erase(id)
 	_tick_orphan_telegraphs(delta)
+	_tick_hazards(delta)
 
 
 func force_begin_attack(enemy: Node2D, attack_id: String) -> bool:
@@ -227,6 +259,15 @@ func boss_phase_id(enemy: Node2D) -> String:
 	if enemy == null or not _states.has(enemy.get_instance_id()):
 		return ""
 	return str(_states[enemy.get_instance_id()].get("phase_id", ""))
+
+
+func clear_hazards() -> void:
+	## Test helper: drop all linger zones (avoid killing the player mid-smoke).
+	for h in _hazards:
+		if h.active:
+			h.deactivate()
+		if h not in _inactive_hazards:
+			_inactive_hazards.append(h)
 
 
 func attack_ids_for(enemy: Node2D) -> Array:
@@ -317,16 +358,33 @@ func _commit_attack(st: Dictionary, enemy: Node2D, attack: Dictionary) -> void:
 
 func _origin_for_pattern(pattern: String, enemy: Node2D, aim: Vector2) -> Vector2:
 	match pattern:
-		"meteor":
+		"meteor", "trap":
+			# Bubble / meteor locks on the player at commit (fair C telegraph).
 			if player:
 				return player.global_position
 			return enemy.global_position
 		"teleport":
 			return _teleport_destination(enemy)
-		"arena_half":
+		"clone_shadow":
+			return _clone_shadow_origin(enemy)
+		"arena_half", "arena_shrink":
 			return enemy.global_position
 		_:
 			return enemy.global_position
+
+
+func _clone_shadow_origin(enemy: Node2D) -> Vector2:
+	if player == null:
+		return enemy.global_position
+	var side := Vector2.RIGHT
+	var away: Vector2 = player.global_position - enemy.global_position
+	if away.length_squared() > 0.0001:
+		side = Vector2(-away.y, away.x).normalized()
+	elif "facing" in player:
+		var f: Vector2 = player.facing
+		if f.length_squared() > 0.0001:
+			side = Vector2(-f.y, f.x).normalized()
+	return player.global_position + side * CLONE_OFFSET
 
 
 func _teleport_destination(enemy: Node2D) -> Vector2:
@@ -393,7 +451,7 @@ func _enter_recovery(st: Dictionary) -> void:
 	attacks_resolved += 1
 	var attack: Dictionary = st.get("current", {})
 	var pattern := str(attack.get("pattern", ""))
-	if pattern in ["teleport", "fan", "pull", "meteor", "arena_half"]:
+	if pattern in ["teleport", "fan", "pull", "meteor", "arena_half", "trap", "arena_shrink", "clone_shadow"]:
 		exotic_resolved += 1
 
 
@@ -412,9 +470,21 @@ func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
 		st["origin"] = dest
 		# Melee check from new position after blink.
 		origin = dest
+	# Trap / arena_shrink: telegraph ends → lingering hazard (continuous ticks).
+	if pattern == "trap":
+		_spawn_trap_hazard(origin, attack)
+		return
+	if pattern == "arena_shrink":
+		_spawn_arena_hazard(origin, attack)
+		return
 	if not _player_in_pattern(pattern, origin, aim):
 		return
-	var amount := _damage_for(attack)
+	_apply_pattern_damage(_damage_for(attack))
+
+
+func _apply_pattern_damage(amount: float, apply_slow_mult: float = 1.0, apply_slow_sec: float = 0.0) -> void:
+	if player == null or damage_system == null:
+		return
 	var before_hp := RunState.hp
 	var was_invuln := false
 	if "invulnerable" in player:
@@ -427,6 +497,8 @@ func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
 		hits_dodged += 1
 	elif RunState.hp < before_hp:
 		hits_landed += 1
+		if apply_slow_sec > 0.0 and player.has_method("apply_slow"):
+			player.apply_slow(apply_slow_mult, apply_slow_sec)
 
 
 func _damage_for(attack: Dictionary) -> float:
@@ -454,13 +526,18 @@ func _player_in_pattern(pattern: String, origin: Vector2, aim: Vector2) -> bool:
 			return _in_wedge(to_p, aim, FAN_RADIUS + 10.0, FAN_HALF_ANGLE)
 		"line":
 			return _in_line(to_p, aim, LINE_LENGTH + 10.0, LINE_HALF_WIDTH + 8.0)
-		"meteor":
-			return dist <= METEOR_RADIUS + 10.0
+		"meteor", "trap":
+			var r := METEOR_RADIUS if pattern == "meteor" else TRAP_RADIUS
+			return dist <= r + 10.0
+		"clone_shadow":
+			return dist <= CLONE_RADIUS + 10.0
 		"arena_half":
 			if dist > ARENA_HALF_REACH + 40.0:
 				return false
 			var a := aim.normalized()
 			return to_p.dot(a) >= -8.0
+		"arena_shrink":
+			return dist >= ARENA_SAFE_RADIUS - 6.0 and dist <= ARENA_OUTER_RADIUS + 14.0
 		_:
 			return false
 
@@ -500,9 +577,11 @@ func _update_live_aim(st: Dictionary, enemy: Node2D) -> void:
 		return
 	var pattern := str(attack.get("pattern", "melee"))
 	st["aim"] = _aim_at_player(enemy)
-	# R teleport / meteor still retarget origin while winding up.
-	if pattern == "teleport" or pattern == "meteor":
+	# R exotic origins that track during windup.
+	if pattern in ["teleport", "meteor", "trap", "clone_shadow"]:
 		st["origin"] = _origin_for_pattern(pattern, enemy, st.get("aim", Vector2.RIGHT))
+	elif pattern == "arena_shrink" or pattern == "arena_half":
+		st["origin"] = enemy.global_position
 	else:
 		st["origin"] = enemy.global_position
 
@@ -561,6 +640,13 @@ func _spawn_telegraph(st: Dictionary, pattern: String, aim: Vector2) -> void:
 		"arena_half":
 			length = ARENA_HALF_REACH
 			radius = ARENA_HALF_WIDTH
+		"trap":
+			radius = TRAP_RADIUS
+		"arena_shrink":
+			# Telegraph shows the safe core that will remain after forest shrink.
+			radius = ARENA_SAFE_RADIUS
+		"clone_shadow":
+			radius = CLONE_RADIUS
 	tel.show_telegraph(st.get("origin", Vector2.ZERO), p_enum, aim, radius, length, half)
 	st["telegraph"] = tel
 
@@ -587,8 +673,76 @@ func _pattern_enum(pattern: String) -> int:
 			return TelegraphScript.Pattern.ARENA_HALF
 		"teleport":
 			return TelegraphScript.Pattern.TELEPORT
+		"trap":
+			return TelegraphScript.Pattern.TRAP
+		"arena_shrink":
+			return TelegraphScript.Pattern.ARENA_SHRINK
+		"clone_shadow":
+			return TelegraphScript.Pattern.CLONE_SHADOW
 		_:
 			return TelegraphScript.Pattern.CIRCLE
+
+
+func _spawn_trap_hazard(origin: Vector2, attack: Dictionary) -> void:
+	if _inactive_hazards.is_empty():
+		return
+	var h: Node2D = _inactive_hazards.pop_back()
+	var amount := _damage_for(attack) * 0.55
+	h.activate_trap(
+		origin,
+		amount,
+		TRAP_RADIUS,
+		TRAP_DURATION,
+		TRAP_TICK,
+		TRAP_SLOW_MULT,
+		TRAP_SLOW_SEC
+	)
+	hazards_spawned += 1
+	# Immediate tick if the player is already inside the bubble.
+	if player and h.player_in_hazard(player.global_position):
+		_apply_pattern_damage(amount, TRAP_SLOW_MULT, TRAP_SLOW_SEC)
+		hazard_ticks += 1
+		h.arm_next_tick(TRAP_TICK)
+
+
+func _spawn_arena_hazard(origin: Vector2, attack: Dictionary) -> void:
+	if _inactive_hazards.is_empty():
+		return
+	var h: Node2D = _inactive_hazards.pop_back()
+	var amount := _damage_for(attack) * 0.6
+	h.activate_arena_ring(
+		origin,
+		amount,
+		ARENA_SAFE_RADIUS,
+		ARENA_OUTER_RADIUS,
+		ARENA_SHRINK_DURATION,
+		ARENA_SHRINK_TICK
+	)
+	hazards_spawned += 1
+	if player and h.player_in_hazard(player.global_position):
+		_apply_pattern_damage(amount)
+		hazard_ticks += 1
+		h.arm_next_tick(ARENA_SHRINK_TICK)
+
+
+func _tick_hazards(delta: float) -> void:
+	for h in _hazards:
+		if not h.active:
+			continue
+		if not h.tick(delta):
+			if h not in _inactive_hazards:
+				_inactive_hazards.append(h)
+			continue
+		if not h.should_apply_tick():
+			continue
+		if player == null:
+			continue
+		if not h.player_in_hazard(player.global_position):
+			continue
+		var slow_m := float(h.slow_mult)
+		var slow_s := float(h.slow_sec)
+		_apply_pattern_damage(float(h.damage), slow_m, slow_s)
+		hazard_ticks += 1
 
 
 func _release_telegraph(st: Dictionary) -> void:

@@ -47,7 +47,7 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
 | Enemy attacks **R/C + telegraph** from `enemies_config` (melee / circle / cone / arc / line + boss exotics) | Working |
 | Boss **phases / extras** (`zabuza`, `obito_mascarado`, `madara`; Madara ninja→divina at 50% HP) | Working |
-| Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half** (unsupported patterns skipped safely) | Working |
+| Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half**, **trap**, **arena_shrink** (+ skip-safe **clone_shadow**; Limbo stays `mvp_playable:false`) | Working |
 | Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
@@ -55,7 +55,7 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / trap·clone_shadow·arena_shrink polish / Android export | Later |
+| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
 
 Controls in-run: **WASD/Arrows** or **virtual stick** move · **Space/Shift** or **A** dash · **E/F** or **B** especial · **1/2/3** level-up choice · **Esc** menu.
 

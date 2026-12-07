@@ -21,6 +21,8 @@ var _dash_cooldown: float = 1.5
 var _dash_gives_iframe: bool = true
 var _body: Polygon2D
 var _iframe_flash: float = 0.0
+var _slow_left: float = 0.0
+var _slow_mult: float = 1.0
 
 
 func setup_from_config() -> void:
@@ -47,6 +49,10 @@ func _process(delta: float) -> void:
 		return
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 	_touch_cd = maxf(0.0, _touch_cd - delta)
+	if _slow_left > 0.0:
+		_slow_left = maxf(0.0, _slow_left - delta)
+		if _slow_left <= 0.0:
+			_slow_mult = 1.0
 	if _iframe_flash > 0.0:
 		_iframe_flash = maxf(0.0, _iframe_flash - delta)
 		_body.modulate.a = 0.45 + 0.55 * absf(sin(_iframe_flash * 28.0))
@@ -68,7 +74,7 @@ func _process(delta: float) -> void:
 				invulnerable = false
 		return
 
-	velocity = input_dir * MOVE_SPEED
+	velocity = input_dir * MOVE_SPEED * _slow_mult
 	global_position += velocity * delta
 
 
@@ -106,6 +112,16 @@ func apply_attack_damage(amount: float) -> void:
 	if invulnerable:
 		return
 	_apply_damage(amount, false)
+
+
+func apply_slow(mult: float, duration: float) -> void:
+	## Brief move slow from traps (Suirō). Does not stack upward — keeps the stronger slow.
+	if duration <= 0.0:
+		return
+	var m := clampf(mult, 0.15, 1.0)
+	if _slow_left <= 0.0 or m < _slow_mult:
+		_slow_mult = m
+	_slow_left = maxf(_slow_left, duration)
 
 
 func _apply_damage(amount: float, from_contact: bool) -> void:

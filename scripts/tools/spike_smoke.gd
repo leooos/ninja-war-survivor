@@ -592,6 +592,67 @@ func _run() -> void:
 		push_error("spike_smoke: limbo_hengoku must not enter attack pool")
 		quit(1)
 		return
+	if not ninja_ids.has("jukai_kotan"):
+		push_error("spike_smoke: expected arena_shrink extra jukai_kotan in Madara ninja pool, got %s" % [ninja_ids])
+		quit(1)
+		return
+	# arena_shrink (Jukai Kōtan): stay in forest ring → linger damage.
+	run_state.hp = run_state.max_hp
+	player.invulnerable = false
+	player.set("_touch_cd", 0.0)
+	# Place player outside the safe core relative to Madara (hazard origin = boss).
+	player.global_position = madara.global_position + Vector2(200, 0)
+	var hp_before_shrink := float(run_state.hp)
+	var haz_before_shrink := int(enemy_attacks.hazards_spawned)
+	var ticks_before_shrink := int(enemy_attacks.hazard_ticks)
+	var exotic_before_shrink := int(enemy_attacks.exotic_resolved)
+	var tel_before_shrink := int(enemy_attacks.telegraphs_started)
+	if not enemy_attacks.force_begin_attack(madara, "jukai_kotan"):
+		push_error("spike_smoke: failed to force Madara arena_shrink (jukai_kotan)")
+		quit(1)
+		return
+	if int(enemy_attacks.telegraphs_started) <= tel_before_shrink:
+		push_error("spike_smoke: expected arena_shrink telegraph")
+		quit(1)
+		return
+	if not enemy_attacks.force_short_windup(madara, 0.25):
+		push_error("spike_smoke: failed to shorten arena_shrink telegraph")
+		quit(1)
+		return
+	# Wait on hazard/exotic counters — fodder R/C can bump attacks_resolved first.
+	var shrink_frames := 0
+	while int(enemy_attacks.hazards_spawned) <= haz_before_shrink and shrink_frames < 240:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		shrink_frames += 1
+	if int(enemy_attacks.hazards_spawned) <= haz_before_shrink:
+		push_error("spike_smoke: arena_shrink hazard did not spawn")
+		quit(1)
+		return
+	if int(enemy_attacks.exotic_resolved) <= exotic_before_shrink:
+		push_error("spike_smoke: expected exotic_resolved for arena_shrink")
+		quit(1)
+		return
+	# One linger tick outside the safe core (top up HP so we cannot end the run).
+	var shrink_tick_frames := 0
+	while int(enemy_attacks.hazard_ticks) <= ticks_before_shrink and shrink_tick_frames < 180:
+		run_state.hp = maxf(run_state.hp, run_state.max_hp * 0.6)
+		player.invulnerable = false
+		player.global_position = madara.global_position + Vector2(200, 0)
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		shrink_tick_frames += 1
+	if int(enemy_attacks.hazard_ticks) <= ticks_before_shrink:
+		push_error("spike_smoke: expected arena_shrink ring tick outside safe core")
+		quit(1)
+		return
+	if float(run_state.hp) >= hp_before_shrink and int(enemy_attacks.hits_landed) < 1:
+		push_error("spike_smoke: arena_shrink should damage or register a hit")
+		quit(1)
+		return
+	enemy_attacks.clear_hazards()
+	run_state.hp = run_state.max_hp
+	player.invulnerable = true
 	# Cross 50% HP → divina (meteor / susanoo).
 	var switches_before := int(enemy_attacks.phase_switches)
 	madara.hp = madara.max_hp * 0.49
@@ -608,6 +669,10 @@ func _run() -> void:
 	var divina_ids: Array = enemy_attacks.attack_ids_for(madara)
 	if not divina_ids.has("tengai_shinsei") and not divina_ids.has("susanoo_perfeito"):
 		push_error("spike_smoke: expected divina attacks, got %s" % [divina_ids])
+		quit(1)
+		return
+	if divina_ids.has("limbo_hengoku"):
+		push_error("spike_smoke: limbo_hengoku must stay out of divina pool (mvp_playable:false)")
 		quit(1)
 		return
 	# Exotic meteor telegraph → hit.
@@ -652,12 +717,12 @@ func _run() -> void:
 		push_error("spike_smoke: expected meteor to damage player")
 		quit(1)
 		return
-	# Teleport exotic on Zabuza (C kirigakure).
+	# Teleport + trap exotic on Zabuza.
 	if madara.alive:
 		swarm.notify_enemy_killed(madara)
 		madara.deactivate()
 	if not swarm.spawn_enemy(zabuza_def, player.global_position, Vector2(960, 540)):
-		push_error("spike_smoke: failed to spawn zabuza for teleport test")
+		push_error("spike_smoke: failed to spawn zabuza for teleport/trap test")
 		quit(1)
 		return
 	var zabuza: Node2D = swarm.first_alive("zabuza")
@@ -668,16 +733,63 @@ func _run() -> void:
 	zabuza.move_speed = 0.0
 	zabuza.contact_damage = 0.0
 	zabuza.global_position = player.global_position + Vector2(100, 0)
-	# Extras (suiryuudan line) must be in pool; trap skipped safely.
+	# Extras: suiryuudan (line) + suiro (trap) both in pool now.
 	var zabuza_ids: Array = enemy_attacks.attack_ids_for(zabuza)
 	if not zabuza_ids.has("suiryuudan"):
 		push_error("spike_smoke: expected zabuza extra suiryuudan in pool, got %s" % [zabuza_ids])
 		quit(1)
 		return
-	if zabuza_ids.has("suiro"):
-		push_error("spike_smoke: trap pattern suiro must be skipped, not registered")
+	if not zabuza_ids.has("suiro"):
+		push_error("spike_smoke: expected trap pattern suiro registered for Zabuza, got %s" % [zabuza_ids])
 		quit(1)
 		return
+	# trap (Suirō): bubble telegraph on player → linger zone + slow ticks.
+	run_state.hp = run_state.max_hp
+	player.invulnerable = false
+	player.set("_touch_cd", 0.0)
+	var haz_before_trap := int(enemy_attacks.hazards_spawned)
+	var ticks_before_trap := int(enemy_attacks.hazard_ticks)
+	var exotic_before_trap := int(enemy_attacks.exotic_resolved)
+	var tel_before_trap := int(enemy_attacks.telegraphs_started)
+	if not enemy_attacks.force_begin_attack(zabuza, "suiro"):
+		push_error("spike_smoke: failed to force Zabuza trap (suiro)")
+		quit(1)
+		return
+	if int(enemy_attacks.telegraphs_started) <= tel_before_trap:
+		push_error("spike_smoke: expected trap telegraph")
+		quit(1)
+		return
+	if not enemy_attacks.force_short_windup(zabuza, 0.25):
+		push_error("spike_smoke: failed to shorten trap telegraph")
+		quit(1)
+		return
+	# Stay near commit origin so the bubble lands on the player.
+	var trap_frames := 0
+	while int(enemy_attacks.hazards_spawned) <= haz_before_trap and trap_frames < 240:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		trap_frames += 1
+	if int(enemy_attacks.hazards_spawned) <= haz_before_trap:
+		push_error("spike_smoke: trap hazard did not spawn")
+		quit(1)
+		return
+	if int(enemy_attacks.exotic_resolved) <= exotic_before_trap:
+		push_error("spike_smoke: expected exotic_resolved for trap")
+		quit(1)
+		return
+	var trap_tick_frames := 0
+	while int(enemy_attacks.hazard_ticks) <= ticks_before_trap and trap_tick_frames < 180:
+		run_state.hp = maxf(run_state.hp, run_state.max_hp * 0.6)
+		player.invulnerable = false
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		trap_tick_frames += 1
+	if int(enemy_attacks.hazard_ticks) <= ticks_before_trap:
+		push_error("spike_smoke: expected trap zone tick while player stays inside")
+		quit(1)
+		return
+	enemy_attacks.clear_hazards()
+	run_state.hp = run_state.max_hp
 	player.invulnerable = false
 	var exotic_tel_before := int(enemy_attacks.exotic_resolved)
 	var pos_before_tp := zabuza.global_position
@@ -759,7 +871,7 @@ func _run() -> void:
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d}" % [
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -779,6 +891,8 @@ func _run() -> void:
 		int(enemy_attacks.phase_switches),
 		int(enemy_attacks.exotic_resolved),
 		int(enemy_attacks.extras_used),
+		int(enemy_attacks.hazards_spawned),
+		int(enemy_attacks.hazard_ticks),
 	])
 	if alive <= 0:
 		push_error("spike_smoke: expected enemies to spawn")
