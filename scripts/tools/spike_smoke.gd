@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp + enemy R/C telegraph.
+## Headless smoke: WaveDirector + AutoCast + Especial + LevelUp + enemy R/C + boss phases.
 ## Usage: godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 
 
@@ -346,6 +346,178 @@ func _run() -> void:
 		quit(1)
 		return
 	player.invulnerable = false
+	# Recycle fodder so boss spawn below is readable.
+	if fodder.alive:
+		swarm.notify_enemy_killed(fodder)
+		fodder.deactivate()
+
+	# Boss phases + exotic patterns (Madara ninja→divina, meteor telegraph).
+	var madara_def: Dictionary = config.mvp_enemy_by_id("madara")
+	if madara_def.is_empty():
+		push_error("spike_smoke: expected mvp boss madara")
+		quit(1)
+		return
+	var zabuza_def: Dictionary = config.mvp_enemy_by_id("zabuza")
+	if zabuza_def.is_empty():
+		push_error("spike_smoke: expected mvp boss zabuza")
+		quit(1)
+		return
+	# Guard: Limbo Hengoku must stay filtered (⚠️).
+	var limbo_leaked := false
+	for ph in madara_def.get("phases", []):
+		if not ph is Dictionary:
+			continue
+		for ex in ph.get("extras", []):
+			if str(ex.get("id", "")) == "limbo_hengoku" and bool(ex.get("mvp_playable", true)) != false:
+				limbo_leaked = true
+	if limbo_leaked:
+		push_error("spike_smoke: limbo_hengoku must be mvp_playable:false")
+		quit(1)
+		return
+	if not swarm.spawn_enemy(madara_def, player.global_position, Vector2(960, 540)):
+		push_error("spike_smoke: failed to spawn madara for phase test")
+		quit(1)
+		return
+	var madara: Node2D = swarm.first_alive("madara")
+	if madara == null:
+		push_error("spike_smoke: madara not alive after spawn")
+		quit(1)
+		return
+	madara.move_speed = 0.0
+	madara.contact_damage = 0.0
+	madara.global_position = player.global_position + Vector2(80, 0)
+	await process_frame
+	if str(enemy_attacks.boss_phase_id(madara)) != "ninja":
+		push_error("spike_smoke: expected Madara opening phase ninja, got %s" % enemy_attacks.boss_phase_id(madara))
+		quit(1)
+		return
+	var ninja_ids: Array = enemy_attacks.attack_ids_for(madara)
+	if not ninja_ids.has("goka_mekkyaku") and not ninja_ids.has("bastao_gudodama"):
+		push_error("spike_smoke: expected ninja-phase attacks on Madara, got %s" % [ninja_ids])
+		quit(1)
+		return
+	if ninja_ids.has("limbo_hengoku"):
+		push_error("spike_smoke: limbo_hengoku must not enter attack pool")
+		quit(1)
+		return
+	# Cross 50% HP → divina (meteor / susanoo).
+	var switches_before := int(enemy_attacks.phase_switches)
+	madara.hp = madara.max_hp * 0.49
+	await process_frame
+	await process_frame
+	if str(enemy_attacks.boss_phase_id(madara)) != "divina":
+		push_error("spike_smoke: expected divina phase below 50%% HP, got %s" % enemy_attacks.boss_phase_id(madara))
+		quit(1)
+		return
+	if int(enemy_attacks.phase_switches) <= switches_before:
+		push_error("spike_smoke: expected phase_switches increment on Madara HP threshold")
+		quit(1)
+		return
+	var divina_ids: Array = enemy_attacks.attack_ids_for(madara)
+	if not divina_ids.has("tengai_shinsei") and not divina_ids.has("susanoo_perfeito"):
+		push_error("spike_smoke: expected divina attacks, got %s" % [divina_ids])
+		quit(1)
+		return
+	# Exotic meteor telegraph → hit.
+	player.invulnerable = false
+	player.set("_touch_cd", 0.0)
+	var hp_before_meteor := float(run_state.hp)
+	var exotic_before := int(enemy_attacks.exotic_resolved)
+	var tel_before_meteor := int(enemy_attacks.telegraphs_started)
+	if not enemy_attacks.force_begin_attack(madara, "tengai_shinsei"):
+		push_error("spike_smoke: failed to force Madara meteor (tengai_shinsei)")
+		quit(1)
+		return
+	if int(enemy_attacks.telegraphs_started) <= tel_before_meteor:
+		push_error("spike_smoke: expected meteor telegraph")
+		quit(1)
+		return
+	if enemy_attacks.enemy_attack_phase(madara) != enemy_attacks.Phase.TELEGRAPH:
+		push_error("spike_smoke: expected TELEGRAPH for meteor")
+		quit(1)
+		return
+	# Headless frame deltas can be tiny — shorten the 3s Tengai telegraph.
+	if not enemy_attacks.force_short_windup(madara, 0.25):
+		push_error("spike_smoke: failed to shorten meteor telegraph")
+		quit(1)
+		return
+	# Stay inside meteor zone (locked at commit on player).
+	var meteor_frames := 0
+	var resolved_before_meteor := int(enemy_attacks.attacks_resolved)
+	while int(enemy_attacks.attacks_resolved) <= resolved_before_meteor and meteor_frames < 240:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		meteor_frames += 1
+	if int(enemy_attacks.attacks_resolved) <= resolved_before_meteor:
+		push_error("spike_smoke: meteor did not resolve")
+		quit(1)
+		return
+	if int(enemy_attacks.exotic_resolved) <= exotic_before:
+		push_error("spike_smoke: expected exotic_resolved for meteor")
+		quit(1)
+		return
+	if float(run_state.hp) >= hp_before_meteor:
+		push_error("spike_smoke: expected meteor to damage player")
+		quit(1)
+		return
+	# Teleport exotic on Zabuza (C kirigakure).
+	if madara.alive:
+		swarm.notify_enemy_killed(madara)
+		madara.deactivate()
+	if not swarm.spawn_enemy(zabuza_def, player.global_position, Vector2(960, 540)):
+		push_error("spike_smoke: failed to spawn zabuza for teleport test")
+		quit(1)
+		return
+	var zabuza: Node2D = swarm.first_alive("zabuza")
+	if zabuza == null:
+		push_error("spike_smoke: zabuza missing")
+		quit(1)
+		return
+	zabuza.move_speed = 0.0
+	zabuza.contact_damage = 0.0
+	zabuza.global_position = player.global_position + Vector2(100, 0)
+	# Extras (suiryuudan line) must be in pool; trap skipped safely.
+	var zabuza_ids: Array = enemy_attacks.attack_ids_for(zabuza)
+	if not zabuza_ids.has("suiryuudan"):
+		push_error("spike_smoke: expected zabuza extra suiryuudan in pool, got %s" % [zabuza_ids])
+		quit(1)
+		return
+	if zabuza_ids.has("suiro"):
+		push_error("spike_smoke: trap pattern suiro must be skipped, not registered")
+		quit(1)
+		return
+	player.invulnerable = false
+	var exotic_tel_before := int(enemy_attacks.exotic_resolved)
+	var pos_before_tp := zabuza.global_position
+	if not enemy_attacks.force_begin_attack(zabuza, "kirigakure_golpe_silencioso"):
+		push_error("spike_smoke: failed to force zabuza teleport")
+		quit(1)
+		return
+	if not enemy_attacks.force_short_windup(zabuza, 0.25):
+		push_error("spike_smoke: failed to shorten teleport telegraph")
+		quit(1)
+		return
+	var tp_frames := 0
+	var resolved_before_tp := int(enemy_attacks.attacks_resolved)
+	while int(enemy_attacks.attacks_resolved) <= resolved_before_tp and tp_frames < 240:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		tp_frames += 1
+	if int(enemy_attacks.attacks_resolved) <= resolved_before_tp:
+		push_error("spike_smoke: teleport attack did not resolve")
+		quit(1)
+		return
+	if int(enemy_attacks.exotic_resolved) <= exotic_tel_before:
+		push_error("spike_smoke: expected exotic_resolved for teleport")
+		quit(1)
+		return
+	if zabuza.global_position.distance_to(pos_before_tp) < 8.0:
+		push_error("spike_smoke: teleport should relocate zabuza near player")
+		quit(1)
+		return
+	if zabuza.alive:
+		swarm.notify_enemy_killed(zabuza)
+		zabuza.deactivate()
 	auto_cast.enabled = true
 	# Fast waves for progression smoke — headless frame deltas vary.
 	if wave.has_method("set_wave_duration"):
@@ -395,7 +567,7 @@ func _run() -> void:
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d}" % [
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -412,6 +584,9 @@ func _run() -> void:
 		int(enemy_attacks.hits_landed),
 		int(enemy_attacks.hits_dodged),
 		int(enemy_attacks.attacks_skipped),
+		int(enemy_attacks.phase_switches),
+		int(enemy_attacks.exotic_resolved),
+		int(enemy_attacks.extras_used),
 	])
 	if alive <= 0:
 		push_error("spike_smoke: expected enemies to spawn")
