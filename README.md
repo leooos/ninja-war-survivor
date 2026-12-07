@@ -23,16 +23,16 @@ Stack, platform order, jutsu subset (`projétil` + `aura` + `área`), data owner
 | Path | Role |
 |---|---|
 | `project.godot` | Godot 4 project + Autoloads `Game`, `RunState`, `ConfigLoader` only |
-| `export_presets.cfg` | Checked-in **Web** HTML5/WASM preset (`build/web/index.html`) |
+| `export_presets.cfg` | Checked-in **Web** + **Android** presets (`build/web/index.html`, `build/android/…-debug.apk`) |
 | `scenes/` | Boot → Menu → Run |
 | `scripts/autoload/` | The three Autoloads above |
 | `scripts/systems/` | AutoCast, WaveDirector, Swarm, Damage, EnemyAttacks, Special, Run controller |
 | `scripts/entities/` | Player, Enemy, Projectile, Pickup, Boss |
 | `scripts/ui/` | Boot/Menu/HUD/LevelUp/VirtualControls (stick + A/B) |
-| `scripts/tools/` | Headless smoke + web export / smoke scripts |
+| `scripts/tools/` | Headless smoke + web/Android export / smoke scripts |
 | `data/` | Versioned JSON (runtime source of truth) |
 | `assets/` | Art / audio (empty placeholder) |
-| `.github/workflows/ci.yml` | JSON validation + Godot web export + artifact |
+| `.github/workflows/ci.yml` | JSON validation + Godot web + Android debug APK smoke + artifacts |
 
 ## Web gameplay spike (what works)
 
@@ -122,6 +122,43 @@ godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 
 Godot is **not** required to be preinstalled: `INSTALL_GODOT=1` fetches the official 4.3 linux binary and export templates.
 
+## Android smoke export (debug APK)
+
+Spike B / end-of-quarter smoke — **not** Play Store polish. CI exports a signed **debug APK** (official Godot 4.3 Android templates, non-Gradle, **arm64-v8a** only). Device install is optional and **not** required in CI.
+
+### Local (same path as CI)
+
+Needs network once for Godot + Android cmdline-tools, plus **OpenJDK 17**:
+
+```bash
+# From repo root — Godot → .tools/; templates → ~/.local/share/godot/export_templates/
+# Android SDK → .tools/android-sdk/ (platform-tools, build-tools;34.0.0, platforms;android-34)
+INSTALL_GODOT=1 INSTALL_ANDROID_SDK=1 ./scripts/tools/export_android.sh
+./scripts/tools/smoke_android_export.sh build/android/ninja-war-survivor-debug.apk
+```
+
+Artifact path: **`build/android/ninja-war-survivor-debug.apk`**.
+
+If SDK / Godot are already installed:
+
+```bash
+JAVA_HOME=/path/to/jdk-17 ANDROID_SDK_ROOT=/path/to/android-sdk \
+  GODOT_BIN=/path/to/Godot_v4.3-stable_linux.x86_64 ./scripts/tools/export_android.sh
+```
+
+Optional on a phone/emulator (not CI): `adb install -r build/android/ninja-war-survivor-debug.apk`.
+
+### Android export details
+
+| Piece | Notes |
+|---|---|
+| Preset | `export_presets.cfg` → **`Android`**, output `build/android/ninja-war-survivor-debug.apk` |
+| Script | `scripts/tools/export_android.sh` (`INSTALL_GODOT=1` + `INSTALL_ANDROID_SDK=1`) |
+| Smoke | `scripts/tools/smoke_android_export.sh` — non-empty ZIP/APK + `AndroidManifest.xml` + `classes.dex` + `libgodot` |
+| CI | Job **Export Android (debug APK smoke)** — Temurin 17 + Godot 4.3 templates + minimal SDK (no NDK/CMake; no device) |
+| Artifact | Actions upload **`ninja-war-survivor-android-debug`** |
+| Out of scope | AAB / Play signing / store listing / Gradle build |
+
 ## Data
 
 Canonical runtime configs (git `data/` is source of truth):
@@ -136,5 +173,6 @@ MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ conten
 
 | Job | What it does |
 |---|---|
-| Validate data JSON | Requires versioned `data/*.json` + gameplay / export script paths |
+| Validate data JSON | Requires versioned `data/*.json` + gameplay / Web+Android export script paths |
 | Export web (HTML5) | Installs Godot 4.3 if needed → export → smoke `index.html` → upload **`ninja-war-survivor-web`** artifact |
+| Export Android (debug APK smoke) | OpenJDK 17 + Godot 4.3 templates + minimal Android SDK → debug APK → ZIP/APK smoke → upload **`ninja-war-survivor-android-debug`** |
