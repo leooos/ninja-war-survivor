@@ -13,6 +13,7 @@ const CONTACT_RANGE := 22.0
 
 var player: Node2D
 var damage_system: Node
+var enemy_attacks: Node
 var _enemies: Array = []
 var _inactive_enemies: Array = []
 var _pickups: Array = []
@@ -22,10 +23,11 @@ var _world: Node2D
 var _alive_count: int = 0
 
 
-func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
+func setup(p_player: Node2D, p_world: Node2D, p_damage: Node, p_enemy_attacks: Node = null) -> void:
 	player = p_player
 	_world = p_world
 	damage_system = p_damage
+	enemy_attacks = p_enemy_attacks
 	_build_pools()
 
 
@@ -75,7 +77,10 @@ func spawn_enemy(enemy_def: Dictionary, around: Vector2, viewport_size: Vector2)
 		_:
 			pass
 	var hp := base_hp * hp_mult
-	e.activate(str(enemy_def.get("id", "fodder")), pos, hp, speed, dmg, role)
+	var attacks: Array = _attacks_for_spawn(enemy_def)
+	e.activate(str(enemy_def.get("id", "fodder")), pos, hp, speed, dmg, role, attacks)
+	if enemy_attacks and enemy_attacks.has_method("register_enemy"):
+		enemy_attacks.register_enemy(e, attacks)
 	_alive_count += 1
 	return true
 
@@ -86,6 +91,16 @@ func alive_with_id(enemy_id: String) -> int:
 		if e.alive and str(e.enemy_id) == enemy_id:
 			n += 1
 	return n
+
+
+func first_alive(enemy_id: String = "") -> Node2D:
+	for e in _enemies:
+		if not e.alive:
+			continue
+		if enemy_id != "" and str(e.enemy_id) != enemy_id:
+			continue
+		return e
+	return null
 
 
 func spawn_pickup(pos: Vector2, xp: float = 1.0) -> void:
@@ -164,6 +179,8 @@ func notify_enemy_killed(enemy: Node2D) -> void:
 		return
 	if enemy in _inactive_enemies:
 		return
+	if enemy_attacks and enemy_attacks.has_method("unregister_enemy"):
+		enemy_attacks.unregister_enemy(enemy)
 	_alive_count = maxi(0, _alive_count - 1)
 	_inactive_enemies.append(enemy)
 
@@ -173,9 +190,22 @@ func _recycle_enemy(e: Node2D) -> void:
 		return
 	if e.alive:
 		_alive_count = maxi(0, _alive_count - 1)
+	if enemy_attacks and enemy_attacks.has_method("unregister_enemy"):
+		enemy_attacks.unregister_enemy(e)
 	e.deactivate()
 	if e not in _inactive_enemies:
 		_inactive_enemies.append(e)
+
+
+func _attacks_for_spawn(enemy_def: Dictionary) -> Array:
+	## Prefer top-level attacks[]; for multi-phase bosses without a flat list, use first phase.
+	var raw: Array = enemy_def.get("attacks", [])
+	if raw.is_empty() and enemy_def.has("phases"):
+		var phases: Array = enemy_def.get("phases", [])
+		if not phases.is_empty() and phases[0] is Dictionary:
+			raw = phases[0].get("attacks", [])
+	# Extras (boss) stay deferred — only main attacks[] for this MVP PR.
+	return raw
 
 
 func _rebuild_hash() -> void:

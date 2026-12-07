@@ -33,11 +33,13 @@ jobs:
             scripts/systems/damage.gd \
             scripts/systems/wave_director.gd \
             scripts/systems/special.gd \
+            scripts/systems/enemy_attacks.gd \
             scripts/entities/player.gd \
             scripts/entities/enemy.gd \
             scripts/entities/projectile.gd \
             scripts/entities/aura_field.gd \
             scripts/entities/area_blast.gd \
+            scripts/entities/attack_telegraph.gd \
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
             scripts/ui/level_up.gd \

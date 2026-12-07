@@ -33,6 +33,7 @@ var _areas: Array = []
 var _inactive_areas: Array = []
 var _timers: Dictionary = {}  # jutsu_id -> remaining cooldown
 var cast_counts: Dictionary = {}  # jutsu_id -> times fired (smoke / debug)
+var enabled: bool = true
 
 
 func setup(p_player: Node2D, p_swarm: Node, p_damage: Node, p_world: Node2D) -> void:
@@ -74,6 +75,8 @@ func _build_pools() -> void:
 
 
 func tick(delta: float) -> void:
+	if not enabled:
+		return
 	if player == null or (RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS):
 		return
 	for slot in RunState.active_jutsus:

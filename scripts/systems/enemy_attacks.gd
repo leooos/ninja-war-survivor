@@ -1,0 +1,437 @@
+extends Node
+## Enemy attack AI from enemies_config: kind R/C, pattern shapes, telegraph.
+## Swarm owns movement + contact pressure; this owns timed attacks only.
+
+const TelegraphScript := preload("res://scripts/entities/attack_telegraph.gd")
+
+const TELEGRAPH_POOL := 64
+const BASE_DAMAGE := 6.0
+const R_WINDUP := 0.12
+const RECOVERY := 0.35
+const COOLDOWN_R := 1.1
+const COOLDOWN_C := 2.2
+
+const SUPPORTED_PATTERNS := {
+	"melee": true,
+	"circle": true,
+	"cone": true,
+	"arc": true,
+	"line": true,
+}
+
+const MELEE_RADIUS := 28.0
+const CIRCLE_RADIUS := 72.0
+const CONE_LENGTH := 110.0
+const CONE_HALF_ANGLE := 0.55
+const ARC_RADIUS := 78.0
+const ARC_HALF_ANGLE := 1.05
+const LINE_LENGTH := 140.0
+const LINE_HALF_WIDTH := 16.0
+
+## Pattern → max start range (must be near enough to commit).
+const START_RANGE := {
+	"melee": 36.0,
+	"circle": 88.0,
+	"cone": 150.0,
+	"arc": 120.0,
+	"line": 170.0,
+}
+
+enum Phase { IDLE, WINDUP, TELEGRAPH, RECOVERY }
+
+var player: Node2D
+var damage_system: Node
+var _world: Node2D
+var _telegraphs: Array = []
+var _inactive_telegraphs: Array = []
+## enemy instance_id -> runtime attack state
+var _states: Dictionary = {}
+
+# Smoke / debug counters
+var telegraphs_started: int = 0
+var attacks_resolved: int = 0
+var hits_landed: int = 0
+var hits_dodged: int = 0
+var attacks_skipped: int = 0
+
+
+func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
+	player = p_player
+	_world = p_world
+	damage_system = p_damage
+	_build_pools()
+	_states.clear()
+	telegraphs_started = 0
+	attacks_resolved = 0
+	hits_landed = 0
+	hits_dodged = 0
+	attacks_skipped = 0
+
+
+func _build_pools() -> void:
+	for i in TELEGRAPH_POOL:
+		var t: Node2D = TelegraphScript.new()
+		_world.add_child(t)
+		t.deactivate()
+		_telegraphs.append(t)
+		_inactive_telegraphs.append(t)
+
+
+func register_enemy(enemy: Node2D, attack_defs: Array) -> void:
+	if enemy == null:
+		return
+	var filtered: Array = []
+	for entry in attack_defs:
+		if not entry is Dictionary:
+			continue
+		if not _attack_mvp_playable(entry):
+			continue
+		var pattern := str(entry.get("pattern", ""))
+		if not SUPPORTED_PATTERNS.has(pattern):
+			attacks_skipped += 1
+			continue
+		filtered.append(entry)
+	var id := enemy.get_instance_id()
+	_states[id] = {
+		"enemy": enemy,
+		"attacks": filtered,
+		"phase": Phase.IDLE,
+		"timer": randf_range(0.4, 1.2),
+		"cooldown": 0.0,
+		"current": {},
+		"aim": Vector2.RIGHT,
+		"origin": Vector2.ZERO,
+		"telegraph": null,
+		"next_index": 0,
+	}
+
+
+func unregister_enemy(enemy: Node2D) -> void:
+	if enemy == null:
+		return
+	var id := enemy.get_instance_id()
+	if not _states.has(id):
+		return
+	var st: Dictionary = _states[id]
+	_release_telegraph(st)
+	_states.erase(id)
+
+
+func tick(delta: float) -> void:
+	if player == null or (RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS):
+		return
+	var dead_ids: Array = []
+	for id in _states.keys():
+		var st: Dictionary = _states[id]
+		var enemy: Node2D = st.get("enemy")
+		if enemy == null or not is_instance_valid(enemy) or not enemy.alive:
+			_release_telegraph(st)
+			dead_ids.append(id)
+			continue
+		_tick_enemy(st, enemy, delta)
+	for id in dead_ids:
+		_states.erase(id)
+	_tick_orphan_telegraphs(delta)
+
+
+func force_begin_attack(enemy: Node2D, attack_id: String) -> bool:
+	## Test helper: start a specific attack immediately (ignores cooldown/range).
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return false
+	var st: Dictionary = _states[enemy.get_instance_id()]
+	var chosen: Dictionary = {}
+	for entry in st.get("attacks", []):
+		if str(entry.get("id", "")) == attack_id:
+			chosen = entry
+			break
+	if chosen.is_empty():
+		return false
+	_release_telegraph(st)
+	st["current"] = chosen
+	st["cooldown"] = 0.0
+	_commit_attack(st, enemy, chosen)
+	return true
+
+
+func enemy_attack_phase(enemy: Node2D) -> int:
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return Phase.IDLE
+	return int(_states[enemy.get_instance_id()].get("phase", Phase.IDLE))
+
+
+func supported_attack_count(enemy: Node2D) -> int:
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return 0
+	return ( _states[enemy.get_instance_id()].get("attacks", []) as Array).size()
+
+
+func _tick_enemy(st: Dictionary, enemy: Node2D, delta: float) -> void:
+	var phase: int = int(st.get("phase", Phase.IDLE))
+	match phase:
+		Phase.IDLE:
+			var cd: float = float(st.get("cooldown", 0.0)) - delta
+			st["cooldown"] = cd
+			if cd > 0.0:
+				return
+			var attack := _pick_attack(st, enemy)
+			if attack.is_empty():
+				st["cooldown"] = 0.35
+				return
+			_commit_attack(st, enemy, attack)
+		Phase.WINDUP:
+			st["timer"] = float(st.get("timer", 0.0)) - delta
+			_update_live_aim(st, enemy)
+			if float(st.get("timer", 0.0)) <= 0.0:
+				_resolve_hit(st, enemy)
+				_enter_recovery(st)
+		Phase.TELEGRAPH:
+			st["timer"] = float(st.get("timer", 0.0)) - delta
+			_update_live_aim(st, enemy)
+			var tel: Node2D = st.get("telegraph")
+			if tel and is_instance_valid(tel):
+				var pulse := 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.012))
+				tel.refresh_pose(st.get("origin", enemy.global_position), st.get("aim", Vector2.RIGHT))
+				tel.tick(delta, pulse)
+			if float(st.get("timer", 0.0)) <= 0.0:
+				_resolve_hit(st, enemy)
+				if tel and is_instance_valid(tel):
+					tel.flash_hit()
+				_enter_recovery(st)
+		Phase.RECOVERY:
+			st["timer"] = float(st.get("timer", 0.0)) - delta
+			var tel_r: Node2D = st.get("telegraph")
+			if tel_r and is_instance_valid(tel_r):
+				if not tel_r.tick(delta):
+					_release_telegraph(st)
+			if float(st.get("timer", 0.0)) <= 0.0:
+				_release_telegraph(st)
+				st["phase"] = Phase.IDLE
+				st["current"] = {}
+
+
+func _commit_attack(st: Dictionary, enemy: Node2D, attack: Dictionary) -> void:
+	st["current"] = attack
+	var aim := _aim_at_player(enemy)
+	st["aim"] = aim
+	st["origin"] = enemy.global_position
+	var kind := str(attack.get("kind", "R")).to_upper()
+	var pattern := str(attack.get("pattern", "melee"))
+	if kind == "C":
+		var telegraph_sec := float(attack.get("telegraph_sec", 1.0))
+		st["phase"] = Phase.TELEGRAPH
+		st["timer"] = maxf(0.15, telegraph_sec)
+		st["cooldown"] = COOLDOWN_C + telegraph_sec
+		_spawn_telegraph(st, pattern, aim)
+		telegraphs_started += 1
+	else:
+		st["phase"] = Phase.WINDUP
+		st["timer"] = R_WINDUP
+		st["cooldown"] = COOLDOWN_R
+		# Brief telegraph flash for R so shape is readable.
+		_spawn_telegraph(st, pattern, aim)
+		var tel: Node2D = st.get("telegraph")
+		if tel:
+			tel.set_telegraph_pulse(0.7)
+
+
+func _pick_attack(st: Dictionary, enemy: Node2D) -> Dictionary:
+	var attacks: Array = st.get("attacks", [])
+	if attacks.is_empty() or player == null:
+		return {}
+	var dist := enemy.global_position.distance_to(player.global_position)
+	var n := attacks.size()
+	var start := int(st.get("next_index", 0)) % n
+	for offset in n:
+		var idx := (start + offset) % n
+		var attack: Dictionary = attacks[idx]
+		var pattern := str(attack.get("pattern", ""))
+		var need := float(START_RANGE.get(pattern, 80.0))
+		if dist <= need:
+			st["next_index"] = (idx + 1) % n
+			return attack
+	return {}
+
+
+func _enter_recovery(st: Dictionary) -> void:
+	st["phase"] = Phase.RECOVERY
+	st["timer"] = RECOVERY
+	attacks_resolved += 1
+
+
+func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
+	if player == null or damage_system == null:
+		return
+	var attack: Dictionary = st.get("current", {})
+	if attack.is_empty():
+		return
+	var pattern := str(attack.get("pattern", "melee"))
+	var origin: Vector2 = st.get("origin", enemy.global_position)
+	var aim: Vector2 = st.get("aim", _aim_at_player(enemy))
+	if not _player_in_pattern(pattern, origin, aim):
+		return
+	var amount := _damage_for(attack)
+	var before_hp := RunState.hp
+	var was_invuln := false
+	if "invulnerable" in player:
+		was_invuln = bool(player.invulnerable)
+	if damage_system.has_method("apply_attack_damage"):
+		damage_system.apply_attack_damage(amount)
+	else:
+		damage_system.apply_player_contact(amount)
+	if was_invuln or is_equal_approx(RunState.hp, before_hp):
+		hits_dodged += 1
+	elif RunState.hp < before_hp:
+		hits_landed += 1
+
+
+func _damage_for(attack: Dictionary) -> float:
+	var scale_map: Dictionary = ConfigLoader.enemies.get("damage_scale", {})
+	var label := str(attack.get("damage", "baixo"))
+	var mult := float(scale_map.get(label, 1.0))
+	return BASE_DAMAGE * mult
+
+
+func _player_in_pattern(pattern: String, origin: Vector2, aim: Vector2) -> bool:
+	var ppos := player.global_position
+	var to_p := ppos - origin
+	var dist := to_p.length()
+	match pattern:
+		"melee":
+			return dist <= MELEE_RADIUS + 14.0
+		"circle":
+			return dist <= CIRCLE_RADIUS + 10.0
+		"cone":
+			return _in_wedge(to_p, aim, CONE_LENGTH + 10.0, CONE_HALF_ANGLE)
+		"arc":
+			return _in_wedge(to_p, aim, ARC_RADIUS + 10.0, ARC_HALF_ANGLE)
+		"line":
+			return _in_line(to_p, aim, LINE_LENGTH + 10.0, LINE_HALF_WIDTH + 8.0)
+		_:
+			return false
+
+
+func _in_wedge(to_p: Vector2, aim: Vector2, reach: float, half_ang: float) -> bool:
+	var dist := to_p.length()
+	if dist > reach or dist < 0.001:
+		return dist <= 12.0
+	var a := aim.normalized()
+	var dir := to_p / dist
+	return dir.dot(a) >= cos(half_ang)
+
+
+func _in_line(to_p: Vector2, aim: Vector2, reach: float, half_width: float) -> bool:
+	var a := aim.normalized()
+	var along := to_p.dot(a)
+	if along < -8.0 or along > reach:
+		return false
+	var lateral := absf(to_p.cross(a))
+	return lateral <= half_width
+
+
+func _aim_at_player(enemy: Node2D) -> Vector2:
+	if player == null:
+		return Vector2.RIGHT
+	var v: Vector2 = player.global_position - enemy.global_position
+	if v.length_squared() < 0.0001:
+		return Vector2.RIGHT
+	return v.normalized()
+
+
+func _update_live_aim(st: Dictionary, enemy: Node2D) -> void:
+	## C: aim + origin locked at commit (fair telegraph). R: track the player.
+	var attack: Dictionary = st.get("current", {})
+	var kind := str(attack.get("kind", "R")).to_upper()
+	if kind == "C":
+		return
+	st["origin"] = enemy.global_position
+	st["aim"] = _aim_at_player(enemy)
+
+
+func _spawn_telegraph(st: Dictionary, pattern: String, aim: Vector2) -> void:
+	_release_telegraph(st)
+	if _inactive_telegraphs.is_empty():
+		return
+	var tel: Node2D = _inactive_telegraphs.pop_back()
+	var p_enum := _pattern_enum(pattern)
+	var radius := CIRCLE_RADIUS
+	var length := CONE_LENGTH
+	var half := CONE_HALF_ANGLE
+	match pattern:
+		"melee":
+			radius = MELEE_RADIUS
+		"circle":
+			radius = CIRCLE_RADIUS
+		"cone":
+			length = CONE_LENGTH
+			half = CONE_HALF_ANGLE
+			radius = CONE_LENGTH
+		"arc":
+			radius = ARC_RADIUS
+			half = ARC_HALF_ANGLE
+			length = ARC_RADIUS
+		"line":
+			length = LINE_LENGTH
+			radius = LINE_HALF_WIDTH
+	tel.show_telegraph(st.get("origin", Vector2.ZERO), p_enum, aim, radius, length, half)
+	st["telegraph"] = tel
+
+
+func _pattern_enum(pattern: String) -> int:
+	match pattern:
+		"melee":
+			return TelegraphScript.Pattern.MELEE
+		"circle":
+			return TelegraphScript.Pattern.CIRCLE
+		"cone":
+			return TelegraphScript.Pattern.CONE
+		"arc":
+			return TelegraphScript.Pattern.ARC
+		"line":
+			return TelegraphScript.Pattern.LINE
+		_:
+			return TelegraphScript.Pattern.CIRCLE
+
+
+func _release_telegraph(st: Dictionary) -> void:
+	var tel: Node2D = st.get("telegraph")
+	if tel != null and is_instance_valid(tel):
+		tel.deactivate()
+		if tel not in _inactive_telegraphs:
+			_inactive_telegraphs.append(tel)
+	st["telegraph"] = null
+
+
+func _tick_orphan_telegraphs(delta: float) -> void:
+	for tel in _telegraphs:
+		if not tel.active:
+			continue
+		# Active telegraphs owned by a state are ticked there; flash-only leftovers need drain.
+		var owned := false
+		for id in _states.keys():
+			if _states[id].get("telegraph") == tel:
+				owned = true
+				break
+		if owned:
+			continue
+		if not tel.tick(delta):
+			if tel not in _inactive_telegraphs:
+				_inactive_telegraphs.append(tel)
+
+
+func _attack_mvp_playable(entry: Dictionary) -> bool:
+	if entry.has("mvp_playable"):
+		return bool(entry.get("mvp_playable"))
+	return true
+
+
+static func filter_supported_attacks(attack_defs: Array) -> Array:
+	var out: Array = []
+	for entry in attack_defs:
+		if not entry is Dictionary:
+			continue
+		if entry.has("mvp_playable") and not bool(entry.get("mvp_playable")):
+			continue
+		var pattern := str(entry.get("pattern", ""))
+		if SUPPORTED_PATTERNS.has(pattern):
+			out.append(entry)
+	return out

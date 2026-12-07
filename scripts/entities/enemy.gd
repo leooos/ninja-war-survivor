@@ -9,6 +9,8 @@ var max_hp: float = 20.0
 var hp: float = 20.0
 var move_speed: float = 70.0
 var contact_damage: float = 6.0
+## Thin copy of enemies_config attacks[] (filtered by Swarm / EnemyAttacks).
+var attack_defs: Array = []
 var alive: bool = false
 var _body: Polygon2D
 var _radius: float = RADIUS
@@ -29,7 +31,8 @@ func activate(
 	p_hp: float,
 	p_speed: float,
 	p_damage: float,
-	p_role: String = "fodder"
+	p_role: String = "fodder",
+	p_attacks: Array = []
 ) -> void:
 	enemy_id = p_id
 	role = p_role
@@ -38,6 +41,7 @@ func activate(
 	hp = p_hp
 	move_speed = p_speed
 	contact_damage = p_damage
+	attack_defs = p_attacks.duplicate()
 	alive = true
 	visible = true
 	modulate = Color.WHITE
@@ -50,6 +54,7 @@ func deactivate() -> void:
 	hp = 0.0
 	enemy_id = ""
 	role = "fodder"
+	attack_defs.clear()
 
 
 func _apply_role_look() -> void:
