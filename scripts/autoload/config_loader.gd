@@ -75,6 +75,46 @@ func jutsu_by_id(id: String) -> Dictionary:
 	return {}
 
 
+func jutsu_by_name(name: String) -> Dictionary:
+	## Case-insensitive name lookup (evolution `result` may be a display name).
+	var needle := name.strip_edges().to_lower()
+	if needle.is_empty():
+		return {}
+	for entry in jutsus.get("jutsus", []):
+		if entry is Dictionary and str(entry.get("name", "")).strip_edges().to_lower() == needle:
+			return entry
+	return {}
+
+
+func resolve_jutsu_ref(ref: String) -> Dictionary:
+	## Resolve by id first, then by display name.
+	var by_id := jutsu_by_id(ref)
+	if not by_id.is_empty():
+		return by_id
+	return jutsu_by_name(ref)
+
+
+func evolutions() -> Array:
+	var out: Array = []
+	for entry in jutsus.get("evolutions", []):
+		if entry is Dictionary:
+			out.append(entry)
+	return out
+
+
+func parse_evolution_require(spec: String) -> Dictionary:
+	## Parse `id:level` (e.g. rasengan:9). Empty dict if invalid.
+	var parts := spec.split(":", false, 1)
+	if parts.size() != 2:
+		return {}
+	var id := str(parts[0]).strip_edges()
+	if id.is_empty():
+		return {}
+	if not str(parts[1]).is_valid_int():
+		return {}
+	return {"id": id, "level": int(parts[1])}
+
+
 func is_projectile_type(type_name: String) -> bool:
 	return type_name.begins_with("projétil") or type_name.begins_with("projetil")
 
@@ -89,6 +129,19 @@ func is_area_type(type_name: String) -> bool:
 
 func is_mvp_jutsu_type(type_name: String) -> bool:
 	return is_projectile_type(type_name) or is_aura_type(type_name) or is_area_type(type_name)
+
+
+func is_mvp_runtime_jutsu(def: Dictionary, prefer_canon: bool = true) -> bool:
+	## Runtime-ready for level-up / evolution offers: auto_cast + MVP type + optional canon.
+	if def.is_empty():
+		return false
+	if not bool(def.get("auto_cast", false)):
+		return false
+	if not is_mvp_jutsu_type(str(def.get("type", ""))):
+		return false
+	if prefer_canon and bool(def.get("canon", true)) == false:
+		return false
+	return true
 
 
 func mvp_jutsus(prefer_canon: bool = true) -> Array:

@@ -51,7 +51,7 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
-| Chakra XP pickups + **level-up choice UI** (pause; 3 offers; upgrade/unlock from MVP pool) | Working |
+| Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
 | Defeat / Madara victory → return to menu | Working |

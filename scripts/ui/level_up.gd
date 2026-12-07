@@ -113,7 +113,7 @@ func _build() -> void:
 	center.add_child(_title)
 
 	_hint = Label.new()
-	_hint.text = "1 / 2 / 3 ou clique · pool MVP: projétil + aura + área (cânone)"
+	_hint.text = "1 / 2 / 3 ou clique · evoluções > upgrades > unlocks (MVP cânone)"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.75, 0.82, 0.88))
@@ -150,7 +150,11 @@ func _format_offer(offer: Dictionary, index: int) -> String:
 	var desc := str(offer.get("description", ""))
 	var header := "[%d] %s" % [index + 1, name]
 	var detail := ""
-	if kind == "upgrade":
+	if kind == "evolution":
+		var reqs: Array = offer.get("requires", [])
+		var req_txt := ", ".join(PackedStringArray(reqs)) if not reqs.is_empty() else "?"
+		detail = "EVOLUÇÃO  Lv 1\nreq: %s" % req_txt
+	elif kind == "upgrade":
 		detail = "UPGRADE  Lv %d → %d" % [int(offer.get("from_level", 1)), int(offer.get("to_level", 2))]
 	else:
 		detail = "NOVO  Lv 1"
