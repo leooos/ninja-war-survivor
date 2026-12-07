@@ -80,7 +80,7 @@ func spawn_enemy(enemy_def: Dictionary, around: Vector2, viewport_size: Vector2)
 	var attacks: Array = _attacks_for_spawn(enemy_def)
 	e.activate(str(enemy_def.get("id", "fodder")), pos, hp, speed, dmg, role, attacks)
 	if enemy_attacks and enemy_attacks.has_method("register_enemy"):
-		enemy_attacks.register_enemy(e, attacks)
+		enemy_attacks.register_enemy(e, attacks, enemy_def)
 	_alive_count += 1
 	return true
 
@@ -198,13 +198,13 @@ func _recycle_enemy(e: Node2D) -> void:
 
 
 func _attacks_for_spawn(enemy_def: Dictionary) -> Array:
-	## Prefer top-level attacks[]; for multi-phase bosses without a flat list, use first phase.
+	## Prefer top-level attacks[]; multi-phase bosses use the opening phase kit.
+	## Extras stay on the enemy def — EnemyAttacks merges them on a slower cadence.
 	var raw: Array = enemy_def.get("attacks", [])
 	if raw.is_empty() and enemy_def.has("phases"):
 		var phases: Array = enemy_def.get("phases", [])
 		if not phases.is_empty() and phases[0] is Dictionary:
 			raw = phases[0].get("attacks", [])
-	# Extras (boss) stay deferred — only main attacks[] for this MVP PR.
 	return raw
 
 

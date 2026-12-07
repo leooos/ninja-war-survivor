@@ -1,7 +1,7 @@
 extends Node2D
 ## Pooled telegraph / hit flash for enemy pattern attacks. Owned by EnemyAttacks.
 
-enum Pattern { MELEE, CIRCLE, CONE, ARC, LINE }
+enum Pattern { MELEE, CIRCLE, CONE, ARC, LINE, FAN, PULL, METEOR, ARENA_HALF, TELEPORT }
 
 var active: bool = false
 var pattern: int = Pattern.CIRCLE
@@ -103,14 +103,16 @@ func _apply_hit_colors() -> void:
 func _rebuild() -> void:
 	var poly := PackedVector2Array()
 	match pattern:
-		Pattern.MELEE, Pattern.CIRCLE:
+		Pattern.MELEE, Pattern.CIRCLE, Pattern.PULL, Pattern.METEOR, Pattern.TELEPORT:
 			poly = _circle_poly(radius)
 		Pattern.CONE:
 			poly = _wedge_poly(length, half_angle)
-		Pattern.ARC:
+		Pattern.ARC, Pattern.FAN:
 			poly = _wedge_poly(radius, half_angle)
 		Pattern.LINE:
 			poly = _line_poly(length, 18.0)
+		Pattern.ARENA_HALF:
+			poly = _half_plane_poly(length, radius)
 		_:
 			poly = _circle_poly(radius)
 	_body.polygon = poly
@@ -145,6 +147,19 @@ func _line_poly(reach: float, width: float) -> PackedVector2Array:
 	return PackedVector2Array([
 		-side,
 		side,
+		tip + side,
+		tip - side,
+	])
+
+
+func _half_plane_poly(reach: float, half_width: float) -> PackedVector2Array:
+	## Rectangle covering the aimed half-plane (telegraph for arena_half).
+	var dir := aim.normalized()
+	var side := Vector2(-dir.y, dir.x) * half_width
+	var tip := dir * reach
+	return PackedVector2Array([
+		-side * 0.15,
+		side * 0.15,
 		tip + side,
 		tip - side,
 	])

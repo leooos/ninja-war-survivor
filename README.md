@@ -45,14 +45,16 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | **WaveDirector** from `phases_config` + `enemies_config` (mvp_playable only; no ⚠️ OC) | Working |
 | Phase / wave progression (Campo → Ruínas → Raízes → Madara) + elite/boss spawn rules | Working |
 | Enemy swarm (pooled fodder/elite/boss roles, spatial hash, ~100–200 alive) | Working |
-| Enemy attacks **R/C + telegraph** from `enemies_config` (melee / circle / cone / arc / line; fodder+elite first) | Working |
+| Enemy attacks **R/C + telegraph** from `enemies_config` (melee / circle / cone / arc / line + boss exotics) | Working |
+| Boss **phases / extras** (`zabuza`, `obito_mascarado`, `madara`; Madara ninja→divina at 50% HP) | Working |
+| Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half** (unsupported patterns skipped safely) | Working |
 | Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
 | Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / boss phases & exotic patterns | Later |
+| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / trap·clone_shadow·arena_shrink polish | Later |
 
 Controls in-run: **WASD/Arrows** move · **Space/Shift** dash · **E/F** especial · **1/2/3** level-up choice · **Esc** menu.
 

@@ -1,6 +1,7 @@
 extends Node
 ## Enemy attack AI from enemies_config: kind R/C, pattern shapes, telegraph.
 ## Swarm owns movement + contact pressure; this owns timed attacks only.
+## Bosses: phases (hp_threshold) + extras on a slower cadence (every EXTRA_CADENCE).
 
 const TelegraphScript := preload("res://scripts/entities/attack_telegraph.gd")
 
@@ -10,6 +11,9 @@ const R_WINDUP := 0.12
 const RECOVERY := 0.35
 const COOLDOWN_R := 1.1
 const COOLDOWN_C := 2.2
+## Every Nth resolved pick prefers an extra (if any in range). Main attacks otherwise.
+const EXTRA_CADENCE := 3
+const PULL_SPEED := 110.0
 
 const SUPPORTED_PATTERNS := {
 	"melee": true,
@@ -17,6 +21,11 @@ const SUPPORTED_PATTERNS := {
 	"cone": true,
 	"arc": true,
 	"line": true,
+	"teleport": true,
+	"fan": true,
+	"pull": true,
+	"meteor": true,
+	"arena_half": true,
 }
 
 const MELEE_RADIUS := 28.0
@@ -27,6 +36,14 @@ const ARC_RADIUS := 78.0
 const ARC_HALF_ANGLE := 1.05
 const LINE_LENGTH := 140.0
 const LINE_HALF_WIDTH := 16.0
+const FAN_RADIUS := 100.0
+const FAN_HALF_ANGLE := 1.35
+const PULL_RADIUS := 96.0
+const METEOR_RADIUS := 120.0
+const ARENA_HALF_REACH := 420.0
+const ARENA_HALF_WIDTH := 280.0
+const TELEPORT_MELEE := 34.0
+const TELEPORT_OFFSET := 42.0
 
 ## Pattern → max start range (must be near enough to commit).
 const START_RANGE := {
@@ -35,6 +52,11 @@ const START_RANGE := {
 	"cone": 150.0,
 	"arc": 120.0,
 	"line": 170.0,
+	"teleport": 220.0,
+	"fan": 150.0,
+	"pull": 180.0,
+	"meteor": 9999.0,
+	"arena_half": 9999.0,
 }
 
 enum Phase { IDLE, WINDUP, TELEGRAPH, RECOVERY }
@@ -53,6 +75,9 @@ var attacks_resolved: int = 0
 var hits_landed: int = 0
 var hits_dodged: int = 0
 var attacks_skipped: int = 0
+var phase_switches: int = 0
+var extras_used: int = 0
+var exotic_resolved: int = 0
 
 
 func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
@@ -66,6 +91,9 @@ func setup(p_player: Node2D, p_world: Node2D, p_damage: Node) -> void:
 	hits_landed = 0
 	hits_dodged = 0
 	attacks_skipped = 0
+	phase_switches = 0
+	extras_used = 0
+	exotic_resolved = 0
 
 
 func _build_pools() -> void:
@@ -77,24 +105,28 @@ func _build_pools() -> void:
 		_inactive_telegraphs.append(t)
 
 
-func register_enemy(enemy: Node2D, attack_defs: Array) -> void:
+func register_enemy(enemy: Node2D, attack_defs: Array, enemy_def: Dictionary = {}) -> void:
 	if enemy == null:
 		return
-	var filtered: Array = []
-	for entry in attack_defs:
-		if not entry is Dictionary:
-			continue
-		if not _attack_mvp_playable(entry):
-			continue
-		var pattern := str(entry.get("pattern", ""))
-		if not SUPPORTED_PATTERNS.has(pattern):
-			attacks_skipped += 1
-			continue
-		filtered.append(entry)
+	var phases: Array = []
+	if enemy_def.has("phases") and enemy_def.get("phases") is Array:
+		phases = (enemy_def.get("phases") as Array).duplicate(true)
+	var filtered_main: Array = _filter_attack_list(attack_defs)
+	var filtered_extras: Array = []
+	if enemy_def.has("extras"):
+		filtered_extras = _filter_attack_list(enemy_def.get("extras", []))
+	elif not phases.is_empty():
+		# Phase bosses: seed from first applicable phase (HP full at spawn).
+		pass
 	var id := enemy.get_instance_id()
 	_states[id] = {
 		"enemy": enemy,
-		"attacks": filtered,
+		"enemy_def": enemy_def,
+		"phases": phases,
+		"phase_index": -1,
+		"phase_id": "",
+		"attacks": filtered_main,
+		"extras": filtered_extras,
 		"phase": Phase.IDLE,
 		"timer": randf_range(0.4, 1.2),
 		"cooldown": 0.0,
@@ -103,7 +135,12 @@ func register_enemy(enemy: Node2D, attack_defs: Array) -> void:
 		"origin": Vector2.ZERO,
 		"telegraph": null,
 		"next_index": 0,
+		"extra_next_index": 0,
+		"picks_since_extra": 0,
+		"from_extra": false,
 	}
+	if not phases.is_empty():
+		_apply_boss_phase( _states[id], enemy, true)
 
 
 func unregister_enemy(enemy: Node2D) -> void:
@@ -128,6 +165,8 @@ func tick(delta: float) -> void:
 			_release_telegraph(st)
 			dead_ids.append(id)
 			continue
+		if not (st.get("phases", []) as Array).is_empty():
+			_apply_boss_phase(st, enemy, false)
 		_tick_enemy(st, enemy, delta)
 	for id in dead_ids:
 		_states.erase(id)
@@ -145,11 +184,29 @@ func force_begin_attack(enemy: Node2D, attack_id: String) -> bool:
 			chosen = entry
 			break
 	if chosen.is_empty():
+		for entry in st.get("extras", []):
+			if str(entry.get("id", "")) == attack_id:
+				chosen = entry
+				st["from_extra"] = true
+				break
+	if chosen.is_empty():
 		return false
 	_release_telegraph(st)
 	st["current"] = chosen
 	st["cooldown"] = 0.0
 	_commit_attack(st, enemy, chosen)
+	return true
+
+
+func force_short_windup(enemy: Node2D, seconds: float = 0.2) -> bool:
+	## Test helper: clamp current WINDUP/TELEGRAPH timer (long boss telegraphs in headless).
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return false
+	var st: Dictionary = _states[enemy.get_instance_id()]
+	var phase: int = int(st.get("phase", Phase.IDLE))
+	if phase != Phase.WINDUP and phase != Phase.TELEGRAPH:
+		return false
+	st["timer"] = maxf(0.05, seconds)
 	return true
 
 
@@ -162,7 +219,26 @@ func enemy_attack_phase(enemy: Node2D) -> int:
 func supported_attack_count(enemy: Node2D) -> int:
 	if enemy == null or not _states.has(enemy.get_instance_id()):
 		return 0
-	return ( _states[enemy.get_instance_id()].get("attacks", []) as Array).size()
+	var st: Dictionary = _states[enemy.get_instance_id()]
+	return (st.get("attacks", []) as Array).size() + (st.get("extras", []) as Array).size()
+
+
+func boss_phase_id(enemy: Node2D) -> String:
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return ""
+	return str(_states[enemy.get_instance_id()].get("phase_id", ""))
+
+
+func attack_ids_for(enemy: Node2D) -> Array:
+	if enemy == null or not _states.has(enemy.get_instance_id()):
+		return []
+	var out: Array = []
+	var st: Dictionary = _states[enemy.get_instance_id()]
+	for entry in st.get("attacks", []):
+		out.append(str(entry.get("id", "")))
+	for entry in st.get("extras", []):
+		out.append(str(entry.get("id", "")))
+	return out
 
 
 func _tick_enemy(st: Dictionary, enemy: Node2D, delta: float) -> void:
@@ -181,12 +257,14 @@ func _tick_enemy(st: Dictionary, enemy: Node2D, delta: float) -> void:
 		Phase.WINDUP:
 			st["timer"] = float(st.get("timer", 0.0)) - delta
 			_update_live_aim(st, enemy)
+			_tick_pull_effect(st, delta)
 			if float(st.get("timer", 0.0)) <= 0.0:
 				_resolve_hit(st, enemy)
 				_enter_recovery(st)
 		Phase.TELEGRAPH:
 			st["timer"] = float(st.get("timer", 0.0)) - delta
 			_update_live_aim(st, enemy)
+			_tick_pull_effect(st, delta)
 			var tel: Node2D = st.get("telegraph")
 			if tel and is_instance_valid(tel):
 				var pulse := 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.012))
@@ -207,15 +285,16 @@ func _tick_enemy(st: Dictionary, enemy: Node2D, delta: float) -> void:
 				_release_telegraph(st)
 				st["phase"] = Phase.IDLE
 				st["current"] = {}
+				st["from_extra"] = false
 
 
 func _commit_attack(st: Dictionary, enemy: Node2D, attack: Dictionary) -> void:
 	st["current"] = attack
+	var pattern := str(attack.get("pattern", "melee"))
 	var aim := _aim_at_player(enemy)
 	st["aim"] = aim
-	st["origin"] = enemy.global_position
+	st["origin"] = _origin_for_pattern(pattern, enemy, aim)
 	var kind := str(attack.get("kind", "R")).to_upper()
-	var pattern := str(attack.get("pattern", "melee"))
 	if kind == "C":
 		var telegraph_sec := float(attack.get("telegraph_sec", 1.0))
 		st["phase"] = Phase.TELEGRAPH
@@ -232,22 +311,78 @@ func _commit_attack(st: Dictionary, enemy: Node2D, attack: Dictionary) -> void:
 		var tel: Node2D = st.get("telegraph")
 		if tel:
 			tel.set_telegraph_pulse(0.7)
+	if bool(st.get("from_extra", false)):
+		extras_used += 1
+
+
+func _origin_for_pattern(pattern: String, enemy: Node2D, aim: Vector2) -> Vector2:
+	match pattern:
+		"meteor":
+			if player:
+				return player.global_position
+			return enemy.global_position
+		"teleport":
+			return _teleport_destination(enemy)
+		"arena_half":
+			return enemy.global_position
+		_:
+			return enemy.global_position
+
+
+func _teleport_destination(enemy: Node2D) -> Vector2:
+	if player == null:
+		return enemy.global_position
+	var behind := Vector2.LEFT
+	if "facing" in player:
+		var f: Vector2 = player.facing
+		if f.length_squared() > 0.0001:
+			behind = -f.normalized()
+		else:
+			behind = -(player.global_position - enemy.global_position).normalized()
+	else:
+		var away: Vector2 = player.global_position - enemy.global_position
+		if away.length_squared() > 0.0001:
+			behind = -away.normalized()
+	return player.global_position + behind * TELEPORT_OFFSET
 
 
 func _pick_attack(st: Dictionary, enemy: Node2D) -> Dictionary:
-	var attacks: Array = st.get("attacks", [])
-	if attacks.is_empty() or player == null:
+	if player == null:
 		return {}
 	var dist := enemy.global_position.distance_to(player.global_position)
+	var picks := int(st.get("picks_since_extra", 0))
+	var try_extra := picks >= EXTRA_CADENCE - 1
+	if try_extra:
+		var extra := _pick_from_list(st, st.get("extras", []), dist, "extra_next_index")
+		if not extra.is_empty():
+			st["picks_since_extra"] = 0
+			st["from_extra"] = true
+			return extra
+	var main := _pick_from_list(st, st.get("attacks", []), dist, "next_index")
+	if not main.is_empty():
+		st["picks_since_extra"] = picks + 1
+		st["from_extra"] = false
+		return main
+	# Fallback: try extras even off-cadence if main pool out of range.
+	var fallback := _pick_from_list(st, st.get("extras", []), dist, "extra_next_index")
+	if not fallback.is_empty():
+		st["picks_since_extra"] = 0
+		st["from_extra"] = true
+	return fallback
+
+
+func _pick_from_list(st: Dictionary, attacks: Array, dist: float, index_key: String) -> Dictionary:
+	if attacks.is_empty():
+		return {}
 	var n := attacks.size()
-	var start := int(st.get("next_index", 0)) % n
+	var start := int(st.get(index_key, 0)) % n
 	for offset in n:
 		var idx := (start + offset) % n
 		var attack: Dictionary = attacks[idx]
 		var pattern := str(attack.get("pattern", ""))
 		var need := float(START_RANGE.get(pattern, 80.0))
 		if dist <= need:
-			st["next_index"] = (idx + 1) % n
+			st[index_key] = (idx + 1) % n
 			return attack
 	return {}
 
@@ -256,6 +391,10 @@ func _enter_recovery(st: Dictionary) -> void:
 	st["phase"] = Phase.RECOVERY
 	st["timer"] = RECOVERY
 	attacks_resolved += 1
+	var attack: Dictionary = st.get("current", {})
+	var pattern := str(attack.get("pattern", ""))
+	if pattern in ["teleport", "fan", "pull", "meteor", "arena_half"]:
+		exotic_resolved += 1
 
 
 func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
@@ -267,6 +406,12 @@ func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
 	var pattern := str(attack.get("pattern", "melee"))
 	var origin: Vector2 = st.get("origin", enemy.global_position)
 	var aim: Vector2 = st.get("aim", _aim_at_player(enemy))
+	if pattern == "teleport":
+		var dest := origin
+		enemy.global_position = dest
+		st["origin"] = dest
+		# Melee check from new position after blink.
+		origin = dest
 	if not _player_in_pattern(pattern, origin, aim):
 		return
 	var amount := _damage_for(attack)
@@ -296,16 +441,26 @@ func _player_in_pattern(pattern: String, origin: Vector2, aim: Vector2) -> bool:
 	var to_p := ppos - origin
 	var dist := to_p.length()
 	match pattern:
-		"melee":
-			return dist <= MELEE_RADIUS + 14.0
-		"circle":
-			return dist <= CIRCLE_RADIUS + 10.0
+		"melee", "teleport":
+			return dist <= MELEE_RADIUS + 14.0 if pattern == "melee" else dist <= TELEPORT_MELEE + 14.0
+		"circle", "pull":
+			var r := CIRCLE_RADIUS if pattern == "circle" else PULL_RADIUS
+			return dist <= r + 10.0
 		"cone":
 			return _in_wedge(to_p, aim, CONE_LENGTH + 10.0, CONE_HALF_ANGLE)
 		"arc":
 			return _in_wedge(to_p, aim, ARC_RADIUS + 10.0, ARC_HALF_ANGLE)
+		"fan":
+			return _in_wedge(to_p, aim, FAN_RADIUS + 10.0, FAN_HALF_ANGLE)
 		"line":
 			return _in_line(to_p, aim, LINE_LENGTH + 10.0, LINE_HALF_WIDTH + 8.0)
+		"meteor":
+			return dist <= METEOR_RADIUS + 10.0
+		"arena_half":
+			if dist > ARENA_HALF_REACH + 40.0:
+				return false
+			var a := aim.normalized()
+			return to_p.dot(a) >= -8.0
 		_:
 			return false
 
@@ -343,8 +498,29 @@ func _update_live_aim(st: Dictionary, enemy: Node2D) -> void:
 	var kind := str(attack.get("kind", "R")).to_upper()
 	if kind == "C":
 		return
-	st["origin"] = enemy.global_position
+	var pattern := str(attack.get("pattern", "melee"))
 	st["aim"] = _aim_at_player(enemy)
+	# R teleport / meteor still retarget origin while winding up.
+	if pattern == "teleport" or pattern == "meteor":
+		st["origin"] = _origin_for_pattern(pattern, enemy, st.get("aim", Vector2.RIGHT))
+	else:
+		st["origin"] = enemy.global_position
+
+
+func _tick_pull_effect(st: Dictionary, delta: float) -> void:
+	var attack: Dictionary = st.get("current", {})
+	if str(attack.get("pattern", "")) != "pull":
+		return
+	if player == null:
+		return
+	if "invulnerable" in player and bool(player.invulnerable):
+		return
+	var origin: Vector2 = st.get("origin", Vector2.ZERO)
+	var to_o: Vector2 = origin - player.global_position
+	var d := to_o.length()
+	if d < 4.0 or d > PULL_RADIUS * 1.35:
+		return
+	player.global_position += to_o.normalized() * PULL_SPEED * delta
 
 
 func _spawn_telegraph(st: Dictionary, pattern: String, aim: Vector2) -> void:
@@ -372,6 +548,19 @@ func _spawn_telegraph(st: Dictionary, pattern: String, aim: Vector2) -> void:
 		"line":
 			length = LINE_LENGTH
 			radius = LINE_HALF_WIDTH
+		"fan":
+			radius = FAN_RADIUS
+			half = FAN_HALF_ANGLE
+			length = FAN_RADIUS
+		"pull":
+			radius = PULL_RADIUS
+		"meteor":
+			radius = METEOR_RADIUS
+		"teleport":
+			radius = TELEPORT_MELEE + 8.0
+		"arena_half":
+			length = ARENA_HALF_REACH
+			radius = ARENA_HALF_WIDTH
 	tel.show_telegraph(st.get("origin", Vector2.ZERO), p_enum, aim, radius, length, half)
 	st["telegraph"] = tel
 
@@ -388,6 +577,16 @@ func _pattern_enum(pattern: String) -> int:
 			return TelegraphScript.Pattern.ARC
 		"line":
 			return TelegraphScript.Pattern.LINE
+		"fan":
+			return TelegraphScript.Pattern.FAN
+		"pull":
+			return TelegraphScript.Pattern.PULL
+		"meteor":
+			return TelegraphScript.Pattern.METEOR
+		"arena_half":
+			return TelegraphScript.Pattern.ARENA_HALF
+		"teleport":
+			return TelegraphScript.Pattern.TELEPORT
 		_:
 			return TelegraphScript.Pattern.CIRCLE
 
@@ -416,6 +615,63 @@ func _tick_orphan_telegraphs(delta: float) -> void:
 		if not tel.tick(delta):
 			if tel not in _inactive_telegraphs:
 				_inactive_telegraphs.append(tel)
+
+
+func _apply_boss_phase(st: Dictionary, enemy: Node2D, force: bool) -> void:
+	var phases: Array = st.get("phases", [])
+	if phases.is_empty():
+		return
+	var ratio := 1.0
+	if float(enemy.max_hp) > 0.0:
+		ratio = clampf(float(enemy.hp) / float(enemy.max_hp), 0.0, 1.0)
+	var idx := _phase_index_for_hp(phases, ratio)
+	if not force and idx == int(st.get("phase_index", -1)):
+		return
+	var prev := int(st.get("phase_index", -1))
+	var phase_def: Dictionary = phases[idx]
+	st["phase_index"] = idx
+	st["phase_id"] = str(phase_def.get("id", ""))
+	st["attacks"] = _filter_attack_list(phase_def.get("attacks", []))
+	st["extras"] = _filter_attack_list(phase_def.get("extras", []))
+	st["next_index"] = 0
+	st["extra_next_index"] = 0
+	# Drop in-flight attack on phase change so divina kit starts clean.
+	if prev >= 0 and prev != idx:
+		phase_switches += 1
+		_release_telegraph(st)
+		st["phase"] = Phase.IDLE
+		st["current"] = {}
+		st["cooldown"] = 0.4
+		st["from_extra"] = false
+
+
+func _phase_index_for_hp(phases: Array, hp_ratio: float) -> int:
+	## Enter phase when hp_ratio <= threshold; among matches pick lowest threshold.
+	var best_idx := 0
+	var best_threshold := 999.0
+	for i in phases.size():
+		if not phases[i] is Dictionary:
+			continue
+		var th := float(phases[i].get("hp_threshold", 1.0))
+		if hp_ratio <= th + 0.0001 and th <= best_threshold:
+			best_threshold = th
+			best_idx = i
+	return best_idx
+
+
+func _filter_attack_list(attack_defs: Array) -> Array:
+	var filtered: Array = []
+	for entry in attack_defs:
+		if not entry is Dictionary:
+			continue
+		if not _attack_mvp_playable(entry):
+			continue
+		var pattern := str(entry.get("pattern", ""))
+		if not SUPPORTED_PATTERNS.has(pattern):
+			attacks_skipped += 1
+			continue
+		filtered.append(entry)
+	return filtered
 
 
 func _attack_mvp_playable(entry: Dictionary) -> bool:
