@@ -43,6 +43,7 @@ jobs:
             scripts/entities/pickup.gd \
             scripts/ui/hud.gd \
             scripts/ui/level_up.gd \
+            scripts/ui/virtual_controls.gd \
             scripts/tools/export_web.sh \
             scripts/tools/smoke_web_export.sh \
             scenes/run.tscn \

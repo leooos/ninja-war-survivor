@@ -52,7 +52,7 @@ func refresh() -> void:
 	var special_hint := "Especial pronto (E/F)" if RunState.special_charge >= 1.0 else "Especial charging"
 	if special and special.has_method("is_active") and special.is_active():
 		special_hint = "Transform: %s" % special.active_transform_id()
-	_info.text = "Lv %d  |  %s  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows move · Space/Shift Dash · E/F Especial · Esc menu\n%s" % [
+	_info.text = "Lv %d  |  %s  |  Wave %d  |  Enemies %d  |  %s\nWASD/Arrows/stick move · Space/Shift/A Dash · E/F/B Especial · Esc menu\n%s" % [
 		RunState.level,
 		phase_name,
 		RunState.current_wave,

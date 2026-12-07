@@ -71,8 +71,14 @@ func _process(delta: float) -> void:
 	velocity = input_dir * MOVE_SPEED
 	global_position += velocity * delta
 
-	if Input.is_action_just_pressed("dash"):
-		try_dash()
+
+func _unhandled_input(event: InputEvent) -> void:
+	## Dash via InputMap ("dash") — keyboard Space/Shift and virtual Button A (parse_input_event).
+	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
+		return
+	if event.is_action_pressed("dash"):
+		if try_dash():
+			get_viewport().set_input_as_handled()
 
 
 func try_dash() -> bool:
@@ -133,4 +139,20 @@ func _read_move_input() -> Vector2:
 	if v == Vector2.ZERO:
 		# Fallback for environments without InputMap remap yet
 		v = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	# Merge virtual stick (touch) without Input.action_release clobbering WASD.
+	var virtual_v := _virtual_move_vector()
+	if virtual_v != Vector2.ZERO:
+		v += virtual_v
+	if v.length_squared() > 1.0:
+		v = v.normalized()
 	return v.normalized() if v.length_squared() > 0.0 else Vector2.ZERO
+
+
+func _virtual_move_vector() -> Vector2:
+	var nodes := get_tree().get_nodes_in_group(&"virtual_controls")
+	for n in nodes:
+		if n != null and n.has_method("get_move_vector"):
+			var vv: Vector2 = n.get_move_vector()
+			if vv != Vector2.ZERO:
+				return vv
+	return Vector2.ZERO

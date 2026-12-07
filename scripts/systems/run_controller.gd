@@ -4,6 +4,7 @@ extends Node2D
 const PlayerScript := preload("res://scripts/entities/player.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const LevelUpScript := preload("res://scripts/ui/level_up.gd")
+const VirtualControlsScript := preload("res://scripts/ui/virtual_controls.gd")
 
 @onready var auto_cast: Node = $Systems/AutoCast
 @onready var wave_director: Node = $Systems/WaveDirector
@@ -16,6 +17,7 @@ const LevelUpScript := preload("res://scripts/ui/level_up.gd")
 var player: Node2D
 var hud: CanvasLayer
 var level_up_ui: CanvasLayer
+var virtual_controls: CanvasLayer
 var _world: Node2D
 var _arena: Node2D
 var _ended: bool = false
@@ -56,6 +58,11 @@ func _ready() -> void:
 	add_child(hud)
 	hud.bind(player, swarm, damage, wave_director, special)
 
+	# Touch overlay (layer 30): below LevelUp (40), above HUD (20). Non-blocking when hidden.
+	virtual_controls = VirtualControlsScript.new()
+	virtual_controls.name = "VirtualControls"
+	add_child(virtual_controls)
+
 	level_up_ui = LevelUpScript.new()
 	level_up_ui.name = "LevelUp"
 	add_child(level_up_ui)
@@ -65,7 +72,7 @@ func _ready() -> void:
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector + AutoCast + Especial + LevelUp — phase=%s wave=%d | move WASD/Arrows, Dash=Space/Shift, Especial=E/F | jutsus=%s"
+		"Run: WaveDirector + AutoCast + Especial + LevelUp + VirtualControls — phase=%s wave=%d | move WASD/Arrows/stick, Dash=Space/Shift/A, Especial=E/F/B | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
