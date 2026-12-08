@@ -105,3 +105,10 @@ func take_damage(amount: float) -> bool:
 		deactivate()
 		return true
 	return false
+
+
+func apply_knockback(offset: Vector2) -> void:
+	## Instant displacement (barreira / projétil grande). Swarm rehashes next tick.
+	if not alive or offset == Vector2.ZERO:
+		return
+	global_position += offset
