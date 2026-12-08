@@ -446,6 +446,65 @@ func _run() -> void:
 		return
 	print("spike_smoke: virtual controls OK (stick+A/B + keyboard move still works)")
 
+	# Placeholder art/audio: silhouettes + layered arena + AudioBus SFX (not Autoload).
+	var audio_bus: Node = run.get_node_or_null("Systems/AudioBus")
+	if audio_bus == null:
+		push_error("spike_smoke: AudioBus missing under Systems")
+		quit(1)
+		return
+	for sfx_id in ["dash", "hit", "level_up", "special"]:
+		if not audio_bus.has_method("has_stream") or not audio_bus.has_stream(sfx_id):
+			push_error("spike_smoke: AudioBus missing stream %s" % sfx_id)
+			quit(1)
+			return
+	var dash_plays_before := int(audio_bus.plays.get("dash", 0))
+	player_vc.set("_dash_cooldown_left", 0.0)
+	player_vc.set("_dash_time_left", 0.0)
+	if player_vc.has_method("try_dash"):
+		player_vc.try_dash()
+	await process_frame
+	if int(audio_bus.plays.get("dash", 0)) <= dash_plays_before:
+		push_error("spike_smoke: dash should play placeholder SFX via AudioBus")
+		quit(1)
+		return
+	# Clear dash i-frames so later telegraph/hit smokes are not blocked.
+	player_vc.set("_dash_time_left", 0.0)
+	player_vc.set("_iframe_flash", 0.0)
+	player_vc.set("invulnerable", false)
+	player_vc.set("modulate", Color.WHITE)
+	player_vc.velocity = Vector2.ZERO
+	if player_vc.get_node_or_null("Body") == null or player_vc.get_node_or_null("Visor") == null:
+		push_error("spike_smoke: player placeholder silhouette nodes missing")
+		quit(1)
+		return
+	var arena: Node = run.get_node_or_null("World/Arena")
+	if arena == null or arena.get_child_count() < 8:
+		push_error("spike_smoke: expected layered Arena ground (got %s children)" % [
+			0 if arena == null else arena.get_child_count()
+		])
+		quit(1)
+		return
+	# Role silhouettes: fodder vs elite vs boss colors/shapes differ.
+	var Look = load("res://scripts/systems/placeholder_look.gd")
+	if Look == null:
+		push_error("spike_smoke: placeholder_look.gd missing")
+		quit(1)
+		return
+	if Look.role_color("fodder") == Look.role_color("elite"):
+		push_error("spike_smoke: fodder/elite placeholder colors should differ")
+		quit(1)
+		return
+	if Look.role_color("elite") == Look.role_color("boss"):
+		push_error("spike_smoke: elite/boss placeholder colors should differ")
+		quit(1)
+		return
+	if Look.silhouette_for_role("fodder", 10.0).size() == Look.silhouette_for_role("boss", 10.0).size() \
+			and Look.silhouette_for_role("fodder", 10.0) == Look.silhouette_for_role("boss", 10.0):
+		push_error("spike_smoke: fodder/boss silhouettes should differ")
+		quit(1)
+		return
+	print("spike_smoke: placeholder art/audio OK")
+
 	# Enemy attacks R/C: telegraph → hit, then invulnerable dodge.
 	var player: Node2D = run.get_node_or_null("World/Player")
 	if player == null:

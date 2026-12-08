@@ -1,5 +1,7 @@
 extends Node2D
-## Thin enemy entity. Swarm owns pooling / AI; this holds state + visual.
+## Thin enemy entity. Swarm owns pooling / AI; this holds state + placeholder silhouette.
+
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
 const RADIUS := 10.0
 
@@ -13,14 +15,20 @@ var contact_damage: float = 6.0
 var attack_defs: Array = []
 var alive: bool = false
 var _body: Polygon2D
+var _accent: Polygon2D
 var _radius: float = RADIUS
 
 
 func _ready() -> void:
 	_body = Polygon2D.new()
-	_set_body_shape(RADIUS)
-	_body.color = Color(0.55, 0.82, 0.45, 1.0)
+	_body.name = "Body"
+	_set_body_shape(RADIUS, "fodder")
+	_body.color = PlaceholderLook.FODDER_COLOR
 	add_child(_body)
+	_accent = Polygon2D.new()
+	_accent.name = "Accent"
+	_accent.visible = false
+	add_child(_accent)
 	visible = false
 	set_process(false)
 
@@ -58,28 +66,34 @@ func deactivate() -> void:
 
 
 func _apply_role_look() -> void:
-	match role:
-		"elite":
-			_radius = RADIUS * 1.6
-			_body.color = Color(0.95, 0.72, 0.28, 1.0)
-		"boss":
-			_radius = RADIUS * 2.4
-			_body.color = Color(0.85, 0.35, 0.45, 1.0)
-		_:
-			_radius = RADIUS
-			_body.color = Color(0.55, 0.82, 0.45, 1.0)
-	_set_body_shape(_radius)
+	_radius = RADIUS * PlaceholderLook.role_scale(role)
+	_body.color = PlaceholderLook.role_color(role)
+	_set_body_shape(_radius, role)
+	if role == "boss":
+		_accent.visible = true
+		_accent.polygon = PlaceholderLook.boss_cape(_radius)
+		_accent.color = PlaceholderLook.BOSS_ACCENT
+		_accent.z_index = -1
+	elif role == "elite":
+		_accent.visible = true
+		# Small shoulder flare — keeps elite readable vs fodder without new art.
+		var r := _radius
+		_accent.polygon = PackedVector2Array([
+			Vector2(-r * 0.85, -r * 0.15),
+			Vector2(r * 0.85, -r * 0.15),
+			Vector2(r * 0.55, r * 0.35),
+			Vector2(-r * 0.55, r * 0.35),
+		])
+		_accent.color = Color(0.75, 0.42, 0.1, 0.85)
+		_accent.z_index = -1
+	else:
+		_accent.visible = false
 
 
-func _set_body_shape(r: float) -> void:
+func _set_body_shape(r: float, p_role: String) -> void:
 	if _body == null:
 		return
-	_body.polygon = PackedVector2Array([
-		Vector2(-r, -r),
-		Vector2(r, -r),
-		Vector2(r, r),
-		Vector2(-r, r),
-	])
+	_body.polygon = PlaceholderLook.silhouette_for_role(p_role, r)
 
 
 func take_damage(amount: float) -> bool:

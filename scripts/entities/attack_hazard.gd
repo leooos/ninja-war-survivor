@@ -21,11 +21,12 @@ var _safe_outline: Line2D
 
 func _ready() -> void:
 	_body = Polygon2D.new()
-	_body.color = Color(0.25, 0.55, 0.95, 0.35)
+	# Cool hazard cyan — readable against amber telegraphs.
+	_body.color = Color(0.15, 0.55, 0.95, 0.42)
 	add_child(_body)
 	_safe_outline = Line2D.new()
-	_safe_outline.width = 2.5
-	_safe_outline.default_color = Color(0.45, 0.9, 0.4, 0.85)
+	_safe_outline.width = 3.0
+	_safe_outline.default_color = Color(0.55, 0.95, 0.45, 0.95)
 	_safe_outline.closed = true
 	_safe_outline.visible = false
 	add_child(_safe_outline)
@@ -53,7 +54,7 @@ func activate_trap(
 	slow_mult = p_slow_mult
 	slow_sec = p_slow_sec
 	_body.polygon = _circle_poly(trap_radius)
-	_body.color = Color(0.2, 0.5, 0.95, 0.4)
+	_body.color = Color(0.12, 0.52, 0.98, 0.48)
 	_safe_outline.visible = false
 	active = true
 	visible = true
@@ -78,10 +79,11 @@ func activate_arena_ring(
 	_tick_timer = 0.0
 	slow_mult = 1.0
 	slow_sec = 0.0
-	# Placeholder: filled outer forest disc + green safe-boundary ring.
+	# Placeholder: dangerous outer ring tint + bright safe-boundary ring.
 	_body.polygon = _circle_poly(outer_radius)
-	_body.color = Color(0.18, 0.42, 0.16, 0.38)
+	_body.color = Color(0.22, 0.48, 0.14, 0.45)
 	_safe_outline.points = _circle_poly(safe_radius)
+	_safe_outline.default_color = Color(0.7, 1.0, 0.45, 0.95)
 	_safe_outline.visible = true
 	active = true
 	visible = true
@@ -104,10 +106,10 @@ func tick(delta: float) -> bool:
 	_tick_timer -= delta
 	var fade := clampf(lifetime / _initial_life, 0.2, 1.0)
 	if kind == Kind.TRAP:
-		_body.color = Color(0.2, 0.5, 0.95, 0.22 + 0.28 * fade)
+		_body.color = Color(0.12, 0.52, 0.98, 0.28 + 0.3 * fade)
 	else:
-		_body.color = Color(0.18, 0.42, 0.16, 0.2 + 0.28 * fade)
-		_safe_outline.default_color.a = 0.55 + 0.35 * fade
+		_body.color = Color(0.22, 0.48, 0.14, 0.26 + 0.3 * fade)
+		_safe_outline.default_color.a = 0.6 + 0.35 * fade
 	return true
 
 
