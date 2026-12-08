@@ -5,19 +5,31 @@ signal level_up(new_level: int)
 signal player_defeated
 signal chakra_gained(total_xp: float, level: int)
 
-const XP_PER_LEVEL_BASE := 12.0
-const XP_PER_LEVEL_GROWTH := 4.0
-const XP_PER_KILL := 1.0
+## Defaults — overridden by jutsus_config.progression when present.
+const XP_PER_LEVEL_BASE := 10.0
+const XP_PER_LEVEL_GROWTH := 3.5
+const XP_PER_KILL := 1.25
 
 var player: Node2D
 var swarm: Node
 var _xp_to_next: float = XP_PER_LEVEL_BASE
+var _xp_per_kill: float = XP_PER_KILL
+var _xp_level_base: float = XP_PER_LEVEL_BASE
+var _xp_level_growth: float = XP_PER_LEVEL_GROWTH
 
 
 func setup(p_player: Node2D, p_swarm: Node) -> void:
 	player = p_player
 	swarm = p_swarm
+	_apply_progression_config()
 	_xp_to_next = _xp_needed_for(RunState.level)
+
+
+func _apply_progression_config() -> void:
+	var cfg: Dictionary = ConfigLoader.jutsus.get("progression", {})
+	_xp_per_kill = float(cfg.get("xp_per_kill", XP_PER_KILL))
+	_xp_level_base = float(cfg.get("xp_per_level_base", XP_PER_LEVEL_BASE))
+	_xp_level_growth = float(cfg.get("xp_per_level_growth", XP_PER_LEVEL_GROWTH))
 
 
 func apply_player_contact(amount: float) -> void:
@@ -40,7 +52,7 @@ func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -
 	if killed:
 		var drop_pos: Vector2 = enemy.global_position if from_pos == Vector2.ZERO else enemy.global_position
 		swarm.notify_enemy_killed(enemy)
-		swarm.spawn_pickup(drop_pos, XP_PER_KILL)
+		swarm.spawn_pickup(drop_pos, _xp_per_kill)
 	return killed
 
 
@@ -68,4 +80,4 @@ func notify_player_died() -> void:
 
 
 func _xp_needed_for(level: int) -> float:
-	return XP_PER_LEVEL_BASE + float(maxi(0, level - 1)) * XP_PER_LEVEL_GROWTH
+	return _xp_level_base + float(maxi(0, level - 1)) * _xp_level_growth

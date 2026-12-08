@@ -56,24 +56,25 @@ func spawn_enemy(enemy_def: Dictionary, around: Vector2, viewport_size: Vector2)
 	var e: Node2D = _inactive_enemies.pop_back()
 	var pos := _spawn_point_outside(around, viewport_size)
 	var scale_map: Dictionary = ConfigLoader.enemies.get("damage_scale", {})
+	var combat: Dictionary = ConfigLoader.enemies.get("combat", {})
 	var hp_key := str(enemy_def.get("hp", "baixo"))
 	var role := str(enemy_def.get("role", "fodder"))
 	var hp_mult := float(scale_map.get(hp_key, 1))
-	# Schema uses relative label "boss" which is not in damage_scale — map it.
+	# Relative label "boss" lives in damage_scale (default 9 if omitted).
 	if hp_key == "boss":
-		hp_mult = 12.0
-	var base_hp := 18.0
+		hp_mult = float(scale_map.get("boss", 9.0))
+	var base_hp := float(combat.get("fodder_base_hp", 16.0))
 	var speed := 55.0 + randf() * 35.0
-	var dmg := 5.0 * float(scale_map.get("baixo", 1))
+	var dmg := float(combat.get("fodder_contact", 4.0)) * float(scale_map.get("baixo", 1))
 	match role:
 		"elite":
-			base_hp = 48.0
+			base_hp = float(combat.get("elite_base_hp", 44.0))
 			speed = 48.0 + randf() * 20.0
-			dmg = 10.0
+			dmg = float(combat.get("elite_contact", 8.0))
 		"boss":
-			base_hp = 220.0
+			base_hp = float(combat.get("boss_base_hp", 200.0))
 			speed = 42.0 + randf() * 12.0
-			dmg = 14.0
+			dmg = float(combat.get("boss_contact", 12.0))
 		_:
 			pass
 	var hp := base_hp * hp_mult

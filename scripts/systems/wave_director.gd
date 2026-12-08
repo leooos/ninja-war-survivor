@@ -7,14 +7,15 @@ signal wave_changed(wave: int, phase_id: String)
 signal boss_spawned(boss_id: String)
 signal victory
 
-## Fodder pressure (alive targets). Elites/bosses are one-shot per wave entry.
-const TARGET_ALIVE_BASE := 80
-const TARGET_ALIVE_PER_WAVE := 8
-const SPAWN_BURST := 6
-const SPAWN_INTERVAL := 0.5
+## Fodder pressure defaults — overridden by phases_config.spawn when present.
+const TARGET_ALIVE_BASE := 48
+const TARGET_ALIVE_PER_WAVE := 5
+const SPAWN_BURST := 5
+const SPAWN_INTERVAL := 0.55
+const BOSS_FODDER_CAP := 28
 const MAX_ALIVE_HARD := 200
 ## Default seconds per wave; smoke / tools may override via set_wave_duration.
-const DEFAULT_WAVE_DURATION := 18.0
+const DEFAULT_WAVE_DURATION := 20.0
 ## Fallback fodder when a phase has empty enemy_pool (schema notes for raizes_arvore).
 const FALLBACK_FODDER_IDS := ["zetsu_branco", "shinobi_reanimado_nevoa"]
 
@@ -28,6 +29,11 @@ var _phase_index: int = 0
 var _wave_elapsed: float = 0.0
 var _spawn_cd: float = 0.0
 var _wave_duration: float = DEFAULT_WAVE_DURATION
+var _target_alive_base: int = TARGET_ALIVE_BASE
+var _target_alive_per_wave: int = TARGET_ALIVE_PER_WAVE
+var _spawn_burst: int = SPAWN_BURST
+var _spawn_interval: float = SPAWN_INTERVAL
+var _boss_fodder_cap: int = BOSS_FODDER_CAP
 var _elite_spawned_for_wave: int = -1
 var _bosses_spawned: Dictionary = {} ## boss_id → true once spawned this run
 var _active_boss_id: String = ""
@@ -46,7 +52,7 @@ func setup(p_swarm: Node, p_player: Node2D) -> void:
 	_bosses_spawned.clear()
 	_active_boss_id = ""
 	_victory_emitted = false
-	_wave_duration = DEFAULT_WAVE_DURATION
+	_apply_spawn_config()
 
 	if _phases.is_empty():
 		push_warning("WaveDirector: no mvp_playable phases — using spike fallback wave 1")
@@ -96,8 +102,19 @@ func tick(delta: float) -> void:
 	_spawn_cd -= delta
 	if _spawn_cd > 0.0:
 		return
-	_spawn_cd = SPAWN_INTERVAL
+	_spawn_cd = _spawn_interval
 	_spawn_fodder_burst()
+
+
+func _apply_spawn_config() -> void:
+	## Optional phases_config.spawn block — keeps MVP balance data-driven.
+	var cfg: Dictionary = ConfigLoader.phases.get("spawn", {})
+	_target_alive_base = int(cfg.get("target_alive_base", TARGET_ALIVE_BASE))
+	_target_alive_per_wave = int(cfg.get("target_alive_per_wave", TARGET_ALIVE_PER_WAVE))
+	_spawn_burst = int(cfg.get("spawn_burst", SPAWN_BURST))
+	_spawn_interval = maxf(0.05, float(cfg.get("spawn_interval", SPAWN_INTERVAL)))
+	_boss_fodder_cap = int(cfg.get("boss_fodder_cap", BOSS_FODDER_CAP))
+	_wave_duration = maxf(0.05, float(cfg.get("wave_duration_sec", DEFAULT_WAVE_DURATION)))
 
 
 func _advance_wave() -> void:
@@ -147,17 +164,17 @@ func _spawn_fodder_burst() -> void:
 	var alive: int = swarm.alive_count()
 	if alive >= MAX_ALIVE_HARD:
 		return
-	var want := TARGET_ALIVE_BASE + (RunState.current_wave - 1) * TARGET_ALIVE_PER_WAVE
+	var want := _target_alive_base + (RunState.current_wave - 1) * _target_alive_per_wave
 	want = mini(want, MAX_ALIVE_HARD)
 	# Soften fodder during boss waves so the elite/boss stays readable.
 	if not _active_boss_id.is_empty():
-		want = mini(want, 40)
+		want = mini(want, _boss_fodder_cap)
 	if alive >= want:
 		return
 	var pool := _fodder_defs_for_current_phase()
 	if pool.is_empty():
 		return
-	var to_spawn := mini(SPAWN_BURST, want - alive)
+	var to_spawn := mini(_spawn_burst, want - alive)
 	for i in to_spawn:
 		var def: Dictionary = pool[randi() % pool.size()]
 		swarm.spawn_enemy(def, player.global_position, _viewport_size)
