@@ -1,22 +1,22 @@
 {
-  "version": "0.2-balance",
-  "notes": "Balance pass 0.2: boss HP label + combat bases data-driven; early telegraph a bit clearer. HP/dano relativos. MVP: só entradas com mvp_playable true (evitar ⚠️).",
+  "version": "0.3-balance",
+  "notes": "Balance 0.3 post-invocação: fodder a bit tankier vs multi-jutsu+summons; Madara HP slightly down; contact softer early. MVP: só mvp_playable true (evitar ⚠️).",
   "damage_scale": {
     "baixo": 1,
     "medio": 2,
     "alto": 3,
     "muito_alto": 4,
     "letal": 5,
-    "boss": 9
+    "boss": 8.5
   },
   "combat": {
-    "fodder_base_hp": 16,
-    "elite_base_hp": 44,
-    "boss_base_hp": 200,
-    "fodder_contact": 4.0,
-    "elite_contact": 8.0,
-    "boss_contact": 12.0,
-    "notes": "Was hard-coded fodder 18/5, elite 48/10, boss 220/14 with boss HP mult 12. Madara ~200×9=1800 HP; letal still chunks but does not one-shot 100 HP."
+    "fodder_base_hp": 18,
+    "elite_base_hp": 48,
+    "boss_base_hp": 185,
+    "fodder_contact": 3.5,
+    "elite_contact": 7.5,
+    "boss_contact": 11.0,
+    "notes": "0.2 was fodder 16/4, elite 44/8, boss 200/12 with boss×9 (~1800 HP). Now Madara ~185×8.5≈1570 HP; late fodder survives long enough to pressure without melting instantly."
   },
   "enemies": [
     {

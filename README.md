@@ -174,9 +174,9 @@ Optional on a phone/emulator (not CI): `adb install -r build/android/ninja-war-s
 
 Canonical runtime configs (git `data/` is source of truth):
 
-- `data/jutsus_config.json` — jutsu pool, evolutions, dash, special, progression (`version: 0.2-balance`)
-- `data/enemies_config.json` — enemy/boss catalog (`version: 0.2-balance`)
-- `data/phases_config.json` — ordered phases (`version: 0.2-balance`)
+- `data/jutsus_config.json` — jutsu pool, evolutions, dash, special, progression (`version: 0.3-balance`)
+- `data/enemies_config.json` — enemy/boss catalog (`version: 0.3-balance`)
+- `data/phases_config.json` — ordered phases (`version: 0.3-balance`)
 
 MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ content). AutoCast runs `projétil` + `aura` / `aura pulsante` + `área*` + `linha`; default start prefers canon ids.
 

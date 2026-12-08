@@ -1,6 +1,6 @@
 {
-  "version": "0.2-balance",
-  "notes": "Balance pass 0.2: start loadout + Shinkuuha + dash/XP curve more readable for early level-ups; dano por acerto; cooldown em segundos; todos os jutsus disparam sozinhos.",
+  "version": "0.3-balance",
+  "notes": "Balance 0.3 post-invocação: faster early XP into unlocks; Kage Bunshin/Tajuu CD+damage feel like real picks; dash/start loadout from 0.2 kept. Dano por acerto; cooldown em segundos; auto_cast.",
   "max_level": 9,
   "jutsus": [
     {
@@ -652,52 +652,53 @@
       "levels": [
         {
           "level": 1,
-          "damage": 10,
-          "cooldown": 10.0
+          "damage": 14,
+          "cooldown": 7.5
         },
         {
           "level": 2,
-          "damage": 13,
-          "cooldown": 9.62
+          "damage": 18,
+          "cooldown": 7.2
         },
         {
           "level": 3,
-          "damage": 16,
-          "cooldown": 9.25
+          "damage": 23,
+          "cooldown": 6.9
         },
         {
           "level": 4,
-          "damage": 19,
-          "cooldown": 8.88
+          "damage": 27,
+          "cooldown": 6.6
         },
         {
           "level": 5,
-          "damage": 22,
-          "cooldown": 8.5
+          "damage": 32,
+          "cooldown": 6.25
         },
         {
           "level": 6,
-          "damage": 25,
-          "cooldown": 8.12
+          "damage": 36,
+          "cooldown": 5.9
         },
         {
           "level": 7,
-          "damage": 28,
-          "cooldown": 7.75
+          "damage": 41,
+          "cooldown": 5.6
         },
         {
           "level": 8,
-          "damage": 31,
-          "cooldown": 7.38
+          "damage": 45,
+          "cooldown": 5.3
         },
         {
           "level": 9,
-          "damage": 34,
-          "cooldown": 7.0
+          "damage": 50,
+          "cooldown": 5.0
         }
       ],
-      "damage_gain_total_lv1_to_lv9": 24,
-      "damage_at_lv9": 34
+      "damage_gain_total_lv1_to_lv9": 36,
+      "damage_at_lv9": 50,
+      "note": "0.3: CD/dano up so invocação competes with barreira/cura/rasengan unlocks without deleting early fodder alone."
     },
     {
       "id": "kuchiyose_sapo",
@@ -948,58 +949,58 @@
       "element": "Nenhum",
       "type": "invocação",
       "auto_cast": true,
-      "description": "Vários clones. Evolução de Kage Bunshin + Kunai. Fora do subset MVP (invocação).",
+      "description": "Vários clones. Evolução de Kage Bunshin + Kunai.",
       "canon": true,
       "levels": [
         {
           "level": 1,
-          "damage": 20,
-          "cooldown": 8.0
-        },
-        {
-          "level": 2,
           "damage": 24,
-          "cooldown": 7.75
-        },
-        {
-          "level": 3,
-          "damage": 28,
-          "cooldown": 7.5
-        },
-        {
-          "level": 4,
-          "damage": 32,
-          "cooldown": 7.25
-        },
-        {
-          "level": 5,
-          "damage": 36,
-          "cooldown": 7.0
-        },
-        {
-          "level": 6,
-          "damage": 40,
-          "cooldown": 6.75
-        },
-        {
-          "level": 7,
-          "damage": 44,
           "cooldown": 6.5
         },
         {
+          "level": 2,
+          "damage": 29,
+          "cooldown": 6.28
+        },
+        {
+          "level": 3,
+          "damage": 34,
+          "cooldown": 6.05
+        },
+        {
+          "level": 4,
+          "damage": 39,
+          "cooldown": 5.83
+        },
+        {
+          "level": 5,
+          "damage": 44,
+          "cooldown": 5.6
+        },
+        {
+          "level": 6,
+          "damage": 49,
+          "cooldown": 5.38
+        },
+        {
+          "level": 7,
+          "damage": 54,
+          "cooldown": 5.15
+        },
+        {
           "level": 8,
-          "damage": 48,
-          "cooldown": 6.25
+          "damage": 59,
+          "cooldown": 4.93
         },
         {
           "level": 9,
-          "damage": 52,
-          "cooldown": 6.0
+          "damage": 64,
+          "cooldown": 4.7
         }
       ],
-      "damage_gain_total_lv1_to_lv9": 32,
-      "damage_at_lv9": 52,
-      "note": "Evolution result; invocação runtime ready — unlock via evolution only (not MVP_SUPPORTED pool)."
+      "damage_gain_total_lv1_to_lv9": 40,
+      "damage_at_lv9": 64,
+      "note": "Evolution result; invocação runtime ready — unlock via evolution only (not MVP_SUPPORTED pool). 0.3 keeps Tajuu above Kage Bunshin baseline."
     }
   ],
   "evolutions": [
@@ -1060,9 +1061,9 @@
     "invulnerable": true
   },
   "progression": {
-    "xp_per_kill": 1.25,
-    "xp_per_level_base": 10.0,
-    "xp_per_level_growth": 3.5,
-    "notes": "Was hard-coded kill=1 / base=12 / growth=4. First level ~8 kills; curve stays gentle."
+    "xp_per_kill": 1.4,
+    "xp_per_level_base": 9.0,
+    "xp_per_level_growth": 3.2,
+    "notes": "0.3 post-invocação: first level ~7 kills; earlier unlocks (incl. kage_bunshin) before elite/Zabuza without runaway late levels."
   }
 }

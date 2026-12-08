@@ -1,14 +1,14 @@
 {
-  "version": "0.2-balance",
-  "notes": "Canon content pass: Raízes/Madara enemy_pool filled with prior canon fodder (no ⚠️). Balance 0.2 spawn knobs unchanged. Sem Guardião do Sonho / Casulo Desperto / elites ⚠️ da Fase 1.",
+  "version": "0.3-balance",
+  "notes": "Balance 0.3 post-invocação: softer early swarm + lower Madara fodder cap now that Raízes/Madara pools are filled. Canon fodder only (no ⚠️).",
   "spawn": {
-    "target_alive_base": 48,
-    "target_alive_per_wave": 5,
-    "spawn_burst": 5,
-    "spawn_interval": 0.55,
-    "wave_duration_sec": 20.0,
-    "boss_fodder_cap": 28,
-    "notes": "Was hard-coded base 80 / +8 / burst 6 / 0.5s / 18s / cap 40. Softer early swarm; still ramps to Madara."
+    "target_alive_base": 42,
+    "target_alive_per_wave": 4,
+    "spawn_burst": 4,
+    "spawn_interval": 0.62,
+    "wave_duration_sec": 22.0,
+    "boss_fodder_cap": 18,
+    "notes": "0.2 was base 48/+5/burst 5/0.55s/20s/cap 28. Post-invocação: room for XP unlocks early; Madara climax = boss patterns, not zerg fodder."
   },
   "phases": [
     {
