@@ -1,6 +1,6 @@
 extends Node
 ## Auto-cast timers + type interpreter: projétil(+multi/grande), aura, área, linha,
-## barreira, cura, orbital/impacto, alvo aleatório.
+## barreira, cura, orbital/impacto, alvo aleatório, invocação.
 
 const ProjectileScript := preload("res://scripts/entities/projectile.gd")
 const AuraFieldScript := preload("res://scripts/entities/aura_field.gd")
@@ -8,6 +8,7 @@ const AreaBlastScript := preload("res://scripts/entities/area_blast.gd")
 const LineSlashScript := preload("res://scripts/entities/line_slash.gd")
 const BarrierWallScript := preload("res://scripts/entities/barrier_wall.gd")
 const HealPulseScript := preload("res://scripts/entities/heal_pulse.gd")
+const SummonCompanionScript := preload("res://scripts/entities/summon_companion.gd")
 
 const PROJECTILE_POOL := 72
 const AURA_POOL := 16
@@ -15,6 +16,7 @@ const AREA_POOL := 20
 const LINE_POOL := 12
 const BARRIER_POOL := 10
 const HEAL_POOL := 8
+const SUMMON_POOL := 16
 const KUNAI_SPEED := 420.0
 const KUNAI_LIFE := 1.1
 const SHURIKEN_LIFE := 1.6
@@ -52,6 +54,13 @@ const ORBITAL_BLAST_LIFE := 0.35
 const RANDOM_AIM_RANGE := 640.0
 const RANDOM_BLAST_RADIUS := 42.0
 const RANDOM_BLAST_LIFE := 0.4
+const SUMMON_LIFE := 4.2
+const SUMMON_SPEED := 175.0
+const SUMMON_HIT_RADIUS := 18.0
+const SUMMON_SEEK_RANGE := 520.0
+const SUMMON_SPAWN_RADIUS := 36.0
+const FROG_SLAM_RADIUS := 70.0
+const FROG_SLAM_LIFE := 0.45
 
 var player: Node2D
 var swarm: Node
@@ -69,6 +78,8 @@ var _barriers: Array = []
 var _inactive_barriers: Array = []
 var _heals: Array = []
 var _inactive_heals: Array = []
+var _summons: Array = []
+var _inactive_summons: Array = []
 var _timers: Dictionary = {}  # jutsu_id -> remaining cooldown
 var cast_counts: Dictionary = {}  # jutsu_id -> times fired (smoke / debug)
 var enabled: bool = true
@@ -133,6 +144,12 @@ func _build_pools() -> void:
 		pulse.deactivate()
 		_heals.append(pulse)
 		_inactive_heals.append(pulse)
+	for i in SUMMON_POOL:
+		var ally: Node2D = SummonCompanionScript.new()
+		_world.add_child(ally)
+		ally.deactivate()
+		_summons.append(ally)
+		_inactive_summons.append(ally)
 
 
 func tick(delta: float) -> void:
@@ -155,6 +172,7 @@ func tick(delta: float) -> void:
 	_tick_lines(delta)
 	_tick_barriers(delta)
 	_tick_heals(delta)
+	_tick_summons(delta)
 
 
 func _cast(slot: Dictionary) -> void:
@@ -202,6 +220,9 @@ func _cast(slot: Dictionary) -> void:
 		"rasengan":
 			_cast_orbital_impact(damage, id)
 			return
+		"kage_bunshin", "tajuu_kage_bunshin", "kuchiyose_sapo":
+			_cast_summon(damage, id, level)
+			return
 		_:
 			pass
 
@@ -210,6 +231,8 @@ func _cast(slot: Dictionary) -> void:
 		_cast_heal(stats, id)
 	elif ConfigLoader.is_barrier_type(type_name):
 		_cast_barrier(damage, id)
+	elif ConfigLoader.is_summon_type(type_name):
+		_cast_summon(damage, id, level)
 	elif ConfigLoader.is_orbital_type(type_name):
 		_cast_orbital_impact(damage, id)
 	elif ConfigLoader.is_random_target_type(type_name):
@@ -420,6 +443,66 @@ func _cast_heal(stats: Dictionary, jutsu_id: String) -> void:
 		player.heal(amount)
 
 
+func _cast_summon(damage: float, jutsu_id: String, level: int) -> void:
+	## Temporary allies from JSON invocação — clones chase; sapo slams then lingers.
+	var count := _summon_count(jutsu_id, level)
+	var slam := jutsu_id == "kuchiyose_sapo"
+	var life := SUMMON_LIFE
+	var speed := SUMMON_SPEED
+	var radius := SUMMON_HIT_RADIUS
+	var tint := Color(0.55, 0.72, 0.95, 0.72)
+	var scale_mul := 1.0
+	if slam:
+		life = 2.4
+		speed = 95.0
+		radius = 28.0
+		tint = Color(0.35, 0.62, 0.32, 0.85)
+		scale_mul = 1.85
+	elif jutsu_id == "tajuu_kage_bunshin":
+		tint = Color(0.45, 0.65, 0.95, 0.55)
+		scale_mul = 0.9
+	for i in count:
+		var ally := _acquire_summon()
+		if ally == null:
+			return
+		var ang := TAU * float(i) / float(maxi(count, 1)) + float(i) * 0.35
+		var offset := Vector2(cos(ang), sin(ang)) * SUMMON_SPAWN_RADIUS
+		if slam:
+			offset = player.facing.normalized() * 48.0 if player.facing != Vector2.ZERO else Vector2(48.0, 0.0)
+		var at: Vector2 = player.global_position + offset
+		ally.activate(at, damage, life, jutsu_id, radius, speed, slam, tint, scale_mul)
+		if slam:
+			_spawn_summon_slam(at, damage, jutsu_id)
+		_apply_summon_hits(ally, true)
+
+
+func _summon_count(jutsu_id: String, level: int) -> int:
+	## Matches existing JSON copy (no new schema): +1 clone at Lv4/Lv8 for Kage Bunshin.
+	match jutsu_id:
+		"kage_bunshin":
+			var n := 1
+			if level >= 4:
+				n += 1
+			if level >= 8:
+				n += 1
+			return n
+		"tajuu_kage_bunshin":
+			return clampi(3 + int(floor(float(level - 1) / 3.0)), 3, 6)
+		"kuchiyose_sapo":
+			return 1
+		_:
+			return 1
+
+
+func _spawn_summon_slam(at: Vector2, damage: float, jutsu_id: String) -> void:
+	var blast := _acquire_area()
+	if blast == null:
+		return
+	blast.fire(at, damage, FROG_SLAM_RADIUS, FROG_SLAM_LIFE, jutsu_id, false)
+	blast.set_tint(Color(0.3, 0.55, 0.28, 0.4), Color(0.55, 0.85, 0.4, 0.85))
+	_apply_area_hits(blast, damage, true)
+
+
 func _tick_projectiles(delta: float) -> void:
 	for proj in _projectiles:
 		if not proj.active:
@@ -505,6 +588,24 @@ func _tick_heals(delta: float) -> void:
 			_inactive_heals.append(pulse)
 
 
+func _tick_summons(delta: float) -> void:
+	for ally in _summons:
+		if not ally.active:
+			continue
+		var toward := Vector2.ZERO
+		var foe: Node2D = swarm.nearest_enemy(ally.global_position, SUMMON_SEEK_RANGE)
+		if foe:
+			toward = foe.global_position - ally.global_position
+		elif player:
+			toward = player.global_position - ally.global_position
+		if not ally.tick(delta, toward):
+			_inactive_summons.append(ally)
+			continue
+		if ally.should_apply_tick():
+			ally.clear_hits()
+			_apply_summon_hits(ally, false)
+
+
 func _apply_aura_hits(field: Node2D) -> void:
 	var hits: Array = swarm.enemies_near(field.global_position, field.current_radius())
 	for enemy in hits:
@@ -554,6 +655,20 @@ func _apply_barrier_hits(wall: Node2D, mark_once: bool) -> void:
 			damage_system.hit_enemy(enemy, wall.damage, enemy.global_position)
 		if enemy.has_method("apply_knockback"):
 			enemy.apply_knockback(wall.direction * BARRIER_PUSH)
+
+
+func _apply_summon_hits(ally: Node2D, mark_once: bool) -> void:
+	var hits: Array = swarm.enemies_near(ally.global_position, ally.hit_radius)
+	for enemy in hits:
+		if mark_once and ally.already_hit(enemy):
+			continue
+		if mark_once:
+			ally.mark_hit(enemy)
+		elif ally.already_hit(enemy):
+			continue
+		else:
+			ally.mark_hit(enemy)
+		damage_system.hit_enemy(enemy, ally.damage, ally.global_position)
 
 
 func _in_line_segment(to_p: Vector2, aim: Vector2, reach: float, half_width: float) -> bool:
@@ -607,3 +722,9 @@ func _acquire_heal() -> Node2D:
 	if _inactive_heals.is_empty():
 		return null
 	return _inactive_heals.pop_back()
+
+
+func _acquire_summon() -> Node2D:
+	if _inactive_summons.is_empty():
+		return null
+	return _inactive_summons.pop_back()

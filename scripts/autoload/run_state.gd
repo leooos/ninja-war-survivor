@@ -7,8 +7,9 @@ const DEFAULT_MAX_HP := 100.0
 ## MVP start loadout: one of each family (projétil / aura / área). Canon only (arch C).
 const MVP_START_JUTSU_IDS := ["kunai_barrage", "raiton_chidori_nagashi", "katon_goukakyuu"]
 ## Extra runtime-supported ids — canon only (arch decision C: avoid ⚠️ playable).
-## Post-MVP types: linha / barreira / cura / projétil variantes / orbital.
+## Post-MVP types: linha / barreira / cura / projétil variantes / orbital / invocação.
 ## Axis 4 unlocked housenka/suiryuudan; axis 2 adds dedicated multi/grande runtimes.
+## `kage_bunshin` unlocks invocação; `kuchiyose_sapo` / tajuu stay type-fallback / evolution.
 ## `raiton_kirin_mini` (alvo aleatório) stays out — canon:false.
 const MVP_SUPPORTED_JUTSU_IDS := [
 	"kunai_barrage",
@@ -21,6 +22,7 @@ const MVP_SUPPORTED_JUTSU_IDS := [
 	"doton_doryuuheki",
 	"byakugou_cura",
 	"rasengan",
+	"kage_bunshin",
 ]
 
 var phase: Phase = Phase.NONE

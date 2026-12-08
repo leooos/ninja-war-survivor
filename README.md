@@ -48,9 +48,9 @@ Playable **Run** scene (procedural placeholder silhouettes / SFX — not a final
 | Enemy attacks **R/C + telegraph** from `enemies_config` (melee / circle / cone / arc / line + boss exotics) | Working |
 | Boss **phases / extras** (`zabuza`, `obito_mascarado`, `madara`; Madara ninja→divina at 50% HP) | Working |
 | Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half**, **trap**, **arena_shrink** (+ skip-safe **clone_shadow**; Limbo stays `mvp_playable:false`) | Working |
-| Auto-jutsus types: **projétil** + **aura** + **área** + **linha** from `jutsus_config.json` | Working |
+| Auto-jutsus types: **projétil** + **aura** + **área** + **linha** + **barreira** + **cura** + **orbital** + **invocação** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
-| Also runtime-ready (canon unlocks): Kage Shuriken (`projétil`), Housenka (`projétil múltiplo`), Suiryuudan (`projétil grande`), Shinkuuha (`linha`) | Working |
+| Also runtime-ready (canon unlocks): Kage Shuriken (`projétil`), Housenka (`projétil múltiplo`), Suiryuudan (`projétil grande`), Shinkuuha (`linha`), Doryūheki (`barreira`), Byakugō (`cura`), Rasengan (`orbital`), Kage Bunshin (`invocação`) | Working |
 | Phase fodder pools: Campo/Ruínas + Raízes/Madara reuse canon fodder (no ⚠️ OC) | Working |
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
@@ -58,7 +58,7 @@ Playable **Run** scene (procedural placeholder silhouettes / SFX — not a final
 | **Placeholder visuals** — distinct silhouettes/colors for player / fodder / elite / boss; layered arena ground; clearer telegraph (amber) vs hazard (cyan/forest) tints | Working |
 | **Placeholder SFX** — procedural dash / hit / level-up / especial via Run `AudioBus` helper (not Autoload) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Final art/audio pack / remaining jutsu types (barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
+| Final art/audio pack / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
 
 Controls in-run: **WASD/Arrows** or **virtual stick** move · **Space/Shift** or **A** dash · **E/F** or **B** especial · **1/2/3** level-up choice · **Esc** menu.
 

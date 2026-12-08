@@ -43,6 +43,7 @@ jobs:
             scripts/entities/line_slash.gd \
             scripts/entities/barrier_wall.gd \
             scripts/entities/heal_pulse.gd \
+            scripts/entities/summon_companion.gd \
             scripts/entities/attack_telegraph.gd \
             scripts/entities/attack_hazard.gd \
             scripts/entities/pickup.gd \
