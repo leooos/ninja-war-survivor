@@ -1,5 +1,6 @@
 extends Node2D
 ## Pooled linger zone for enemy trap / arena_shrink. Owned by EnemyAttacks.
+## Cool cyan trap vs forest arena ring — both with dark rim for mobile contrast.
 
 enum Kind { TRAP, ARENA_RING }
 
@@ -16,17 +17,29 @@ var outer_radius: float = 280.0
 var _tick_timer: float = 0.0
 var _initial_life: float = 1.0
 var _body: Polygon2D
+var _rim: Line2D
+var _edge: Line2D
 var _safe_outline: Line2D
 
 
 func _ready() -> void:
 	_body = Polygon2D.new()
 	# Cool hazard cyan — readable against amber telegraphs.
-	_body.color = Color(0.15, 0.55, 0.95, 0.42)
+	_body.color = Color(0.12, 0.55, 0.98, 0.48)
 	add_child(_body)
+	_rim = Line2D.new()
+	_rim.width = 5.0
+	_rim.default_color = Color(0.02, 0.06, 0.12, 0.8)
+	_rim.closed = true
+	add_child(_rim)
+	_edge = Line2D.new()
+	_edge.width = 3.0
+	_edge.default_color = Color(0.55, 0.9, 1.0, 0.95)
+	_edge.closed = true
+	add_child(_edge)
 	_safe_outline = Line2D.new()
-	_safe_outline.width = 3.0
-	_safe_outline.default_color = Color(0.55, 0.95, 0.45, 0.95)
+	_safe_outline.width = 4.0
+	_safe_outline.default_color = Color(0.65, 1.0, 0.45, 1.0)
 	_safe_outline.closed = true
 	_safe_outline.visible = false
 	add_child(_safe_outline)
@@ -53,8 +66,13 @@ func activate_trap(
 	_tick_timer = 0.0  # first tick on spawn if player inside
 	slow_mult = p_slow_mult
 	slow_sec = p_slow_sec
-	_body.polygon = _circle_poly(trap_radius)
-	_body.color = Color(0.12, 0.52, 0.98, 0.48)
+	var poly := _circle_poly(trap_radius)
+	_body.polygon = poly
+	_rim.points = poly
+	_edge.points = poly
+	_body.color = Color(0.1, 0.5, 1.0, 0.52)
+	_edge.default_color = Color(0.55, 0.92, 1.0, 0.98)
+	_rim.default_color = Color(0.02, 0.08, 0.18, 0.85)
 	_safe_outline.visible = false
 	active = true
 	visible = true
@@ -79,11 +97,16 @@ func activate_arena_ring(
 	_tick_timer = 0.0
 	slow_mult = 1.0
 	slow_sec = 0.0
-	# Placeholder: dangerous outer ring tint + bright safe-boundary ring.
-	_body.polygon = _circle_poly(outer_radius)
-	_body.color = Color(0.22, 0.48, 0.14, 0.45)
+	# Dangerous outer ring tint + bright safe-boundary ring.
+	var outer := _circle_poly(outer_radius)
+	_body.polygon = outer
+	_rim.points = outer
+	_edge.points = outer
+	_body.color = Color(0.18, 0.42, 0.1, 0.5)
+	_edge.default_color = Color(0.45, 0.85, 0.25, 0.7)
+	_rim.default_color = Color(0.04, 0.1, 0.02, 0.8)
 	_safe_outline.points = _circle_poly(safe_radius)
-	_safe_outline.default_color = Color(0.7, 1.0, 0.45, 0.95)
+	_safe_outline.default_color = Color(0.78, 1.0, 0.5, 1.0)
 	_safe_outline.visible = true
 	active = true
 	visible = true
@@ -104,12 +127,17 @@ func tick(delta: float) -> bool:
 		deactivate()
 		return false
 	_tick_timer -= delta
-	var fade := clampf(lifetime / _initial_life, 0.2, 1.0)
+	var fade := clampf(lifetime / _initial_life, 0.25, 1.0)
+	var pulse := 0.85 + 0.15 * absf(sin(Time.get_ticks_msec() * 0.008))
 	if kind == Kind.TRAP:
-		_body.color = Color(0.12, 0.52, 0.98, 0.28 + 0.3 * fade)
+		_body.color = Color(0.1, 0.5, 1.0, (0.3 + 0.32 * fade) * pulse)
+		_edge.default_color.a = (0.7 + 0.28 * fade) * pulse
+		_rim.default_color.a = 0.55 + 0.3 * fade
 	else:
-		_body.color = Color(0.22, 0.48, 0.14, 0.26 + 0.3 * fade)
-		_safe_outline.default_color.a = 0.6 + 0.35 * fade
+		_body.color = Color(0.18, 0.42, 0.1, 0.28 + 0.32 * fade)
+		_edge.default_color.a = 0.45 + 0.3 * fade
+		_safe_outline.default_color.a = (0.65 + 0.35 * fade) * pulse
+		_rim.default_color.a = 0.5 + 0.3 * fade
 	return true
 
 
@@ -137,7 +165,7 @@ func player_in_hazard(ppos: Vector2) -> bool:
 
 func _circle_poly(r: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var steps := 24
+	var steps := 32
 	for i in steps:
 		var ang := TAU * float(i) / float(steps)
 		out.append(Vector2(cos(ang), sin(ang)) * r)

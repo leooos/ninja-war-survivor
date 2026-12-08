@@ -230,17 +230,42 @@ func _layout() -> void:
 	if _root == null:
 		return
 	var vp := get_viewport().get_visible_rect().size
-	var margin := 28.0
+	var inset := _safe_insets()
+	# Keep stick/A/B clear of notches + home indicator; slightly larger on narrow.
+	var margin := 28.0 if vp.x > NARROW_VIEWPORT_WIDTH else 22.0
+	var left := maxf(margin, inset.x + 8.0)
+	var right := maxf(margin, inset.z + 8.0)
+	var bottom := maxf(margin + 8.0, inset.w + 14.0)
+
 	var stick_size := STICK_RADIUS * 2.0
-	_stick_base.position = Vector2(margin, vp.y - stick_size - margin - 8.0)
+	_stick_base.position = Vector2(left, vp.y - stick_size - bottom)
 	_stick_base.size = Vector2(stick_size, stick_size)
 
 	var btn_size := BTN_RADIUS * 2.0
-	var right_x := vp.x - margin - btn_size
-	_btn_a.position = Vector2(right_x, vp.y - btn_size * 2.35 - margin)
+	var right_x := vp.x - right - btn_size
+	_btn_a.position = Vector2(right_x, vp.y - btn_size * 2.35 - bottom)
 	_btn_a.size = Vector2(btn_size, btn_size)
-	_btn_b.position = Vector2(right_x - btn_size * 1.15, vp.y - btn_size - margin)
+	_btn_b.position = Vector2(right_x - btn_size * 1.15, vp.y - btn_size - bottom)
 	_btn_b.size = Vector2(btn_size, btn_size)
+
+
+func _safe_insets() -> Vector4:
+	## Returns Vector4(left, top, right, bottom) in viewport pixels.
+	var vp := get_viewport().get_visible_rect().size
+	var left := 0.0
+	var top := 0.0
+	var right := 0.0
+	var bottom := 0.0
+	var win := DisplayServer.window_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	if win.x > 0 and win.y > 0 and safe.size.x > 0 and safe.size.y > 0:
+		var sx := float(vp.x) / float(win.x)
+		var sy := float(vp.y) / float(win.y)
+		left = float(safe.position.x) * sx
+		top = float(safe.position.y) * sy
+		right = float(win.x - safe.end.x) * sx
+		bottom = float(win.y - safe.end.y) * sy
+	return Vector4(left, top, right, bottom)
 
 
 func _update_knob(offset: Vector2) -> void:
