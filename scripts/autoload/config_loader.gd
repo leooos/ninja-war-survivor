@@ -127,12 +127,24 @@ func is_area_type(type_name: String) -> bool:
 	return type_name.begins_with("área") or type_name.begins_with("area")
 
 
+func is_line_type(type_name: String) -> bool:
+	## `linha` and close aliases already used / expected in jutsus_config.
+	var t := type_name.strip_edges().to_lower()
+	return t == "linha" or t.begins_with("linha ") or t == "line" or t.begins_with("line ")
+
+
 func is_mvp_jutsu_type(type_name: String) -> bool:
-	return is_projectile_type(type_name) or is_aura_type(type_name) or is_area_type(type_name)
+	## Runtime-supported AutoCast types (MVP subset + post-MVP linha).
+	return (
+		is_projectile_type(type_name)
+		or is_aura_type(type_name)
+		or is_area_type(type_name)
+		or is_line_type(type_name)
+	)
 
 
 func is_mvp_runtime_jutsu(def: Dictionary, prefer_canon: bool = true) -> bool:
-	## Runtime-ready for level-up / evolution offers: auto_cast + MVP type + optional canon.
+	## Runtime-ready for level-up / evolution offers: auto_cast + supported type + optional canon.
 	if def.is_empty():
 		return false
 	if not bool(def.get("auto_cast", false)):
@@ -145,7 +157,7 @@ func is_mvp_runtime_jutsu(def: Dictionary, prefer_canon: bool = true) -> bool:
 
 
 func mvp_jutsus(prefer_canon: bool = true) -> Array:
-	## Runtime-ready jutsu defs for the MVP type subset (projétil / aura / área).
+	## Runtime-ready jutsu defs for supported AutoCast types (projétil / aura / área / linha).
 	var out: Array = []
 	for entry in jutsus.get("jutsus", []):
 		if not entry is Dictionary:

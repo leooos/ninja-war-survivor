@@ -48,14 +48,14 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Enemy attacks **R/C + telegraph** from `enemies_config` (melee / circle / cone / arc / line + boss exotics) | Working |
 | Boss **phases / extras** (`zabuza`, `obito_mascarado`, `madara`; Madara ninja→divina at 50% HP) | Working |
 | Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half**, **trap**, **arena_shrink** (+ skip-safe **clone_shadow**; Limbo stays `mvp_playable:false`) | Working |
-| Auto-jutsus MVP types: **projétil** + **aura** + **área** from `jutsus_config.json` | Working |
+| Auto-jutsus types: **projétil** + **aura** + **área** + **linha** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
-| Also runtime-ready (canon): Kage Shuriken (`projétil`) | Working |
+| Also runtime-ready (canon): Kage Shuriken (`projétil`), Shinkuuha (`linha`) | Working |
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (linha, barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
+| Remaining jutsu types (barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
 
 Controls in-run: **WASD/Arrows** or **virtual stick** move · **Space/Shift** or **A** dash · **E/F** or **B** especial · **1/2/3** level-up choice · **Esc** menu.
 
@@ -167,7 +167,7 @@ Canonical runtime configs (git `data/` is source of truth):
 - `data/enemies_config.json` — enemy/boss catalog (`version: 0.1-esboco`)
 - `data/phases_config.json` — ordered phases (`version: 0.1-esboco`)
 
-MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ content). AutoCast runs the jutsu type subset `projétil` + `aura` / `aura pulsante` + `área*`; default start prefers canon ids.
+MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ content). AutoCast runs `projétil` + `aura` / `aura pulsante` + `área*` + `linha`; default start prefers canon ids.
 
 ## CI
 

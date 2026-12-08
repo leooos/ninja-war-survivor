@@ -1,13 +1,15 @@
 extends Node
-## Auto-cast timers + MVP type interpreter: projétil, aura, área.
+## Auto-cast timers + type interpreter: projétil, aura, área, linha.
 
 const ProjectileScript := preload("res://scripts/entities/projectile.gd")
 const AuraFieldScript := preload("res://scripts/entities/aura_field.gd")
 const AreaBlastScript := preload("res://scripts/entities/area_blast.gd")
+const LineSlashScript := preload("res://scripts/entities/line_slash.gd")
 
 const PROJECTILE_POOL := 64
 const AURA_POOL := 16
 const AREA_POOL := 16
+const LINE_POOL := 12
 const KUNAI_SPEED := 420.0
 const KUNAI_LIFE := 1.1
 const SHURIKEN_LIFE := 1.6
@@ -20,6 +22,10 @@ const AREA_RADIUS := 62.0
 const AREA_OFFSET := 78.0
 const AREA_LIFE := 1.15
 const AREA_LINGER_DAMAGE_SCALE := 0.35
+const LINE_LENGTH := 230.0
+const LINE_HALF_WIDTH := 16.0
+const LINE_LIFE := 0.22
+const LINE_AIM_RANGE := 560.0
 
 var player: Node2D
 var swarm: Node
@@ -31,6 +37,8 @@ var _auras: Array = []
 var _inactive_auras: Array = []
 var _areas: Array = []
 var _inactive_areas: Array = []
+var _lines: Array = []
+var _inactive_lines: Array = []
 var _timers: Dictionary = {}  # jutsu_id -> remaining cooldown
 var cast_counts: Dictionary = {}  # jutsu_id -> times fired (smoke / debug)
 var enabled: bool = true
@@ -72,6 +80,12 @@ func _build_pools() -> void:
 		z.deactivate()
 		_areas.append(z)
 		_inactive_areas.append(z)
+	for i in LINE_POOL:
+		var slash: Node2D = LineSlashScript.new()
+		_world.add_child(slash)
+		slash.deactivate()
+		_lines.append(slash)
+		_inactive_lines.append(slash)
 
 
 func tick(delta: float) -> void:
@@ -91,6 +105,7 @@ func tick(delta: float) -> void:
 	_tick_projectiles(delta)
 	_tick_auras(delta)
 	_tick_areas(delta)
+	_tick_lines(delta)
 
 
 func _cast(slot: Dictionary) -> void:
@@ -117,10 +132,13 @@ func _cast(slot: Dictionary) -> void:
 		"katon_goukakyuu":
 			_cast_area_frontal(damage, id)
 			return
+		"fuuton_shinkuuha":
+			_cast_line_slash(damage, id)
+			return
 		_:
 			pass
 
-	# Type fallbacks stay available; MVP playable pool is canon-filtered upstream.
+	# Type fallbacks stay available; playable pool is canon-filtered upstream.
 	if ConfigLoader.is_projectile_type(type_name):
 		_cast_kunai(damage)
 	elif ConfigLoader.is_aura_type(type_name):
@@ -130,6 +148,8 @@ func _cast(slot: Dictionary) -> void:
 			_cast_aura_continuous(damage, id)
 	elif ConfigLoader.is_area_type(type_name):
 		_cast_area_frontal(damage, id)
+	elif ConfigLoader.is_line_type(type_name):
+		_cast_line_slash(damage, id)
 
 
 func _cast_kunai(damage: float) -> void:
@@ -179,6 +199,19 @@ func _cast_area_frontal(damage: float, jutsu_id: String) -> void:
 	_apply_area_hits(blast, damage, true)
 
 
+func _cast_line_slash(damage: float, jutsu_id: String) -> void:
+	## Piercing wind blade toward nearest enemy (else facing), same aim policy as kunai.
+	var target: Node2D = swarm.nearest_enemy(player.global_position, LINE_AIM_RANGE)
+	var dir: Vector2 = player.facing if target == null else (target.global_position - player.global_position)
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+	var slash := _acquire_line()
+	if slash == null:
+		return
+	slash.fire(player.global_position, dir, damage, LINE_LENGTH, LINE_HALF_WIDTH, LINE_LIFE, jutsu_id)
+	_apply_line_hits(slash)
+
+
 func _tick_projectiles(delta: float) -> void:
 	for proj in _projectiles:
 		if not proj.active:
@@ -218,6 +251,14 @@ func _tick_areas(delta: float) -> void:
 			_apply_area_hits(blast, blast.damage * AREA_LINGER_DAMAGE_SCALE, false)
 
 
+func _tick_lines(delta: float) -> void:
+	for slash in _lines:
+		if not slash.active:
+			continue
+		if not slash.tick(delta):
+			_inactive_lines.append(slash)
+
+
 func _apply_aura_hits(field: Node2D) -> void:
 	var hits: Array = swarm.enemies_near(field.global_position, field.current_radius())
 	for enemy in hits:
@@ -235,6 +276,33 @@ func _apply_area_hits(blast: Node2D, amount: float, mark_once: bool) -> void:
 		if mark_once:
 			blast.mark_hit(enemy)
 		damage_system.hit_enemy(enemy, amount, blast.global_position)
+
+
+func _apply_line_hits(slash: Node2D) -> void:
+	var origin: Vector2 = slash.global_position
+	var dir: Vector2 = slash.direction
+	var reach: float = slash.length
+	var half_w: float = slash.half_width
+	# Broad-phase: circle covering the segment, then segment/width filter.
+	var mid: Vector2 = origin + dir * (reach * 0.5)
+	var query_r: float = reach * 0.5 + half_w + 8.0
+	var candidates: Array = swarm.enemies_near(mid, query_r)
+	for enemy in candidates:
+		if slash.already_hit(enemy):
+			continue
+		if not _in_line_segment(enemy.global_position - origin, dir, reach, half_w):
+			continue
+		slash.mark_hit(enemy)
+		damage_system.hit_enemy(enemy, slash.damage, enemy.global_position)
+
+
+func _in_line_segment(to_p: Vector2, aim: Vector2, reach: float, half_width: float) -> bool:
+	var a := aim.normalized()
+	var along := to_p.dot(a)
+	if along < -6.0 or along > reach:
+		return false
+	var lateral := absf(to_p.cross(a))
+	return lateral <= half_width
 
 
 func _cooldown_for(slot: Dictionary) -> float:
@@ -261,3 +329,9 @@ func _acquire_area() -> Node2D:
 	if _inactive_areas.is_empty():
 		return null
 	return _inactive_areas.pop_back()
+
+
+func _acquire_line() -> Node2D:
+	if _inactive_lines.is_empty():
+		return null
+	return _inactive_lines.pop_back()
