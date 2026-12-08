@@ -50,7 +50,8 @@ Playable **Run** scene (procedural placeholder silhouettes / SFX — not a final
 | Boss patterns: **teleport**, **fan**, **pull**, **meteor**, **arena_half**, **trap**, **arena_shrink** (+ skip-safe **clone_shadow**; Limbo stays `mvp_playable:false`) | Working |
 | Auto-jutsus types: **projétil** + **aura** + **área** + **linha** from `jutsus_config.json` | Working |
 | Start loadout: Kunai (`projétil`) + Chidori Nagashi (`aura pulsante`) + Goukakyuu (`área frontal`) | Working |
-| Also runtime-ready (canon): Kage Shuriken (`projétil`), Shinkuuha (`linha`) | Working |
+| Also runtime-ready (canon unlocks): Kage Shuriken (`projétil`), Housenka (`projétil múltiplo`), Suiryuudan (`projétil grande`), Shinkuuha (`linha`) | Working |
+| Phase fodder pools: Campo/Ruínas + Raízes/Madara reuse canon fodder (no ⚠️ OC) | Working |
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
