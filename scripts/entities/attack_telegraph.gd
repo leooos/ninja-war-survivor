@@ -20,11 +20,12 @@ var _outline: Line2D
 
 func _ready() -> void:
 	_body = Polygon2D.new()
-	_body.color = Color(0.95, 0.55, 0.12, 0.28)
+	# Warning amber fill — distinct from cool trap hazards and red hit flash.
+	_body.color = Color(1.0, 0.62, 0.08, 0.32)
 	add_child(_body)
 	_outline = Line2D.new()
-	_outline.width = 2.0
-	_outline.default_color = Color(1.0, 0.75, 0.2, 0.85)
+	_outline.width = 2.5
+	_outline.default_color = Color(1.0, 0.88, 0.35, 0.95)
 	_outline.closed = true
 	add_child(_outline)
 	visible = false
@@ -93,14 +94,14 @@ func deactivate() -> void:
 
 
 func _apply_telegraph_colors(pulse: float) -> void:
-	var a := 0.18 + 0.22 * pulse
-	_body.color = Color(0.95, 0.5, 0.1, a)
-	_outline.default_color = Color(1.0, 0.78, 0.25, 0.55 + 0.35 * pulse)
+	var a := 0.22 + 0.28 * pulse
+	_body.color = Color(1.0, 0.58, 0.06, a)
+	_outline.default_color = Color(1.0, 0.9, 0.4, 0.65 + 0.35 * pulse)
 
 
 func _apply_hit_colors() -> void:
-	_body.color = Color(1.0, 0.25, 0.18, 0.5)
-	_outline.default_color = Color(1.0, 0.45, 0.3, 0.95)
+	_body.color = Color(0.95, 0.18, 0.14, 0.58)
+	_outline.default_color = Color(1.0, 0.4, 0.28, 1.0)
 
 
 func _rebuild() -> void:

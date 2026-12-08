@@ -31,12 +31,12 @@ Stack, platform order, jutsu subset (`projétil` + `aura` + `área`), data owner
 | `scripts/ui/` | Boot/Menu/HUD/LevelUp/VirtualControls (stick + A/B) |
 | `scripts/tools/` | Headless smoke + web/Android export / smoke scripts |
 | `data/` | Versioned JSON (runtime source of truth) |
-| `assets/` | Art / audio (empty placeholder) |
+| `assets/` | Reserved for future art/audio packs (SFX currently procedural in `AudioBus`) |
 | `.github/workflows/ci.yml` | JSON validation + Godot web + Android debug APK smoke + artifacts |
 
 ## Web gameplay spike (what works)
 
-Playable **Run** scene (placeholder shapes, no art pack yet):
+Playable **Run** scene (procedural placeholder silhouettes / SFX — not a final art pack):
 
 | Feature | Status |
 |---|---|
@@ -54,8 +54,10 @@ Playable **Run** scene (placeholder shapes, no art pack yet):
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
+| **Placeholder visuals** — distinct silhouettes/colors for player / fodder / elite / boss; layered arena ground; clearer telegraph (amber) vs hazard (cyan/forest) tints | Working |
+| **Placeholder SFX** — procedural dash / hit / level-up / especial via Run `AudioBus` helper (not Autoload) | Working |
 | Defeat / Madara victory → return to menu | Working |
-| Remaining jutsu types (barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
+| Final art/audio pack / remaining jutsu types (barreira, cura, invocação, …) / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
 
 Controls in-run: **WASD/Arrows** or **virtual stick** move · **Space/Shift** or **A** dash · **E/F** or **B** especial · **1/2/3** level-up choice · **Esc** menu.
 

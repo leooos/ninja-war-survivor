@@ -1,9 +1,12 @@
 extends Node2D
-## Player: move, dash (Shunshin) with i-frames. Visual is a placeholder disc.
+## Player: move, dash (Shunshin) with i-frames. Placeholder ninja silhouette.
+
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
 signal died
 signal dashed
 signal hp_changed(current: float, maximum: float)
+signal took_hit(amount: float)
 
 const MOVE_SPEED := 220.0
 const DASH_SPEED := 620.0
@@ -20,6 +23,7 @@ var _touch_cd: float = 0.0
 var _dash_cooldown: float = 1.5
 var _dash_gives_iframe: bool = true
 var _body: Polygon2D
+var _visor: Polygon2D
 var _iframe_flash: float = 0.0
 var _slow_left: float = 0.0
 var _slow_mult: float = 1.0
@@ -34,13 +38,15 @@ func setup_from_config() -> void:
 func _ready() -> void:
 	setup_from_config()
 	_body = Polygon2D.new()
-	_body.polygon = PackedVector2Array([
-		Vector2(0, -RADIUS),
-		Vector2(RADIUS * 0.85, RADIUS * 0.6),
-		Vector2(-RADIUS * 0.85, RADIUS * 0.6),
-	])
-	_body.color = Color(0.25, 0.75, 0.95, 1.0)
+	_body.name = "Body"
+	_body.polygon = PlaceholderLook.player_silhouette(RADIUS)
+	_body.color = PlaceholderLook.PLAYER_COLOR
 	add_child(_body)
+	_visor = Polygon2D.new()
+	_visor.name = "Visor"
+	_visor.polygon = PlaceholderLook.player_visor(RADIUS)
+	_visor.color = PlaceholderLook.PLAYER_ACCENT
+	add_child(_visor)
 	z_index = 10
 
 
@@ -55,15 +61,17 @@ func _process(delta: float) -> void:
 			_slow_mult = 1.0
 	if _iframe_flash > 0.0:
 		_iframe_flash = maxf(0.0, _iframe_flash - delta)
-		_body.modulate.a = 0.45 + 0.55 * absf(sin(_iframe_flash * 28.0))
+		modulate.a = 0.45 + 0.55 * absf(sin(_iframe_flash * 28.0))
 		if _iframe_flash <= 0.0:
-			_body.modulate.a = 1.0
+			modulate.a = 1.0
 			if _dash_time_left <= 0.0:
 				invulnerable = false
 
 	var input_dir := _read_move_input()
 	if input_dir != Vector2.ZERO:
 		facing = input_dir
+
+	_sync_facing_visual()
 
 	if _dash_time_left > 0.0:
 		_dash_time_left -= delta
@@ -131,12 +139,13 @@ func _apply_damage(amount: float, from_contact: bool) -> void:
 		_touch_cd = TOUCH_DAMAGE_COOLDOWN
 	RunState.hp = maxf(0.0, RunState.hp - amount)
 	hp_changed.emit(RunState.hp, RunState.max_hp)
+	took_hit.emit(amount)
 	_iframe_flash = 0.25
 	invulnerable = true
-	_body.modulate = Color(1.0, 0.4, 0.4, 1.0)
+	modulate = Color(1.0, 0.45, 0.45, 1.0)
 	get_tree().create_timer(0.25).timeout.connect(func() -> void:
 		if is_instance_valid(self):
-			_body.modulate = Color(1, 1, 1, 1)
+			modulate = Color(1, 1, 1, 1)
 			if _dash_time_left <= 0.0:
 				invulnerable = false
 	)
@@ -148,6 +157,13 @@ func dash_cooldown_ratio() -> float:
 	if _dash_cooldown <= 0.0:
 		return 1.0
 	return 1.0 - clampf(_dash_cooldown_left / _dash_cooldown, 0.0, 1.0)
+
+
+func _sync_facing_visual() -> void:
+	var ang := facing.angle() + PI * 0.5
+	_body.rotation = ang
+	if _visor:
+		_visor.rotation = ang
 
 
 func _read_move_input() -> Vector2:

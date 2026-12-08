@@ -5,6 +5,7 @@ const PlayerScript := preload("res://scripts/entities/player.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const LevelUpScript := preload("res://scripts/ui/level_up.gd")
 const VirtualControlsScript := preload("res://scripts/ui/virtual_controls.gd")
+const AudioBusScript := preload("res://scripts/systems/audio_bus.gd")
 
 @onready var auto_cast: Node = $Systems/AutoCast
 @onready var wave_director: Node = $Systems/WaveDirector
@@ -18,6 +19,7 @@ var player: Node2D
 var hud: CanvasLayer
 var level_up_ui: CanvasLayer
 var virtual_controls: CanvasLayer
+var audio_bus: Node
 var _world: Node2D
 var _arena: Node2D
 var _ended: bool = false
@@ -38,10 +40,18 @@ func _ready() -> void:
 	player.global_position = Vector2.ZERO
 	player.died.connect(_on_player_died)
 	player.hp_changed.connect(_on_hp_changed)
+	if player.has_signal("dashed"):
+		player.dashed.connect(_on_player_dashed)
+	if player.has_signal("took_hit"):
+		player.took_hit.connect(_on_player_took_hit)
 
 	camera.reparent(player)
 	camera.position = Vector2.ZERO
 	camera.make_current()
+
+	audio_bus = AudioBusScript.new()
+	audio_bus.name = "AudioBus"
+	$Systems.add_child(audio_bus)
 
 	enemy_attacks.setup(player, _world, damage)
 	swarm.setup(player, _world, damage, enemy_attacks)
@@ -72,7 +82,7 @@ func _ready() -> void:
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector + AutoCast + Especial + LevelUp + VirtualControls — phase=%s wave=%d | move WASD/Arrows/stick, Dash=Space/Shift/A, Especial=E/F/B | jutsus=%s"
+		"Run: WaveDirector + AutoCast + Especial + LevelUp + VirtualControls + placeholder art/SFX — phase=%s wave=%d | move WASD/Arrows/stick, Dash=Space/Shift/A, Especial=E/F/B | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
@@ -111,8 +121,20 @@ func _on_hp_changed(_current: float, _maximum: float) -> void:
 		hud.refresh()
 
 
+func _on_player_dashed() -> void:
+	if audio_bus and audio_bus.has_method("play_dash"):
+		audio_bus.play_dash()
+
+
+func _on_player_took_hit(_amount: float) -> void:
+	if audio_bus and audio_bus.has_method("play_hit"):
+		audio_bus.play_hit()
+
+
 func _on_level_up(new_level: int) -> void:
 	_pending_level_ups += 1
+	if audio_bus and audio_bus.has_method("play_level_up"):
+		audio_bus.play_level_up()
 	if hud:
 		hud.flash_level_up(new_level)
 	if RunState.phase != RunState.Phase.LEVEL_UP:
@@ -165,6 +187,8 @@ func _resume_after_level_up() -> void:
 
 
 func _on_special_activated(_id: String, transform_name: String) -> void:
+	if audio_bus and audio_bus.has_method("play_special"):
+		audio_bus.play_special()
 	if hud and hud.has_method("flash_special"):
 		hud.flash_special(transform_name)
 
@@ -195,25 +219,82 @@ func _draw_arena() -> void:
 	_arena = Node2D.new()
 	_arena.name = "Arena"
 	_world.add_child(_arena)
-	# Soft ground grid so motion is readable without art assets.
-	var bg := Polygon2D.new()
+	# Layered night ground (not flat single color) + soft grid for motion read.
 	var half := 2000.0
+	var bg := Polygon2D.new()
 	bg.polygon = PackedVector2Array([
 		Vector2(-half, -half),
 		Vector2(half, -half),
 		Vector2(half, half),
 		Vector2(-half, half),
 	])
-	bg.color = Color(0.09, 0.12, 0.14, 1.0)
+	bg.color = Color(0.07, 0.1, 0.12, 1.0)
 	_arena.add_child(bg)
+
+	# Concentric soft “lit” rings toward spawn — draw large→small so the center stays brighter.
+	var rings := [
+		{"r": 1500.0, "c": Color(0.1, 0.14, 0.155, 0.55)},
+		{"r": 980.0, "c": Color(0.12, 0.18, 0.19, 0.5)},
+		{"r": 520.0, "c": Color(0.15, 0.22, 0.24, 0.55)},
+		{"r": 220.0, "c": Color(0.18, 0.26, 0.28, 0.4)},
+	]
+	for entry in rings:
+		var ring := Polygon2D.new()
+		ring.polygon = _circle_poly(float(entry["r"]), 36)
+		ring.color = entry["c"] as Color
+		_arena.add_child(ring)
+
+	# Sparse stone/dirt patches (deterministic) so the floor isn’t empty chrome.
+	var patch_rng := RandomNumberGenerator.new()
+	patch_rng.seed = 42
+	for _i in 28:
+		var px := patch_rng.randf_range(-1600.0, 1600.0)
+		var py := patch_rng.randf_range(-1600.0, 1600.0)
+		var pr := patch_rng.randf_range(28.0, 70.0)
+		var patch := Polygon2D.new()
+		patch.polygon = _irregular_blob(pr, patch_rng)
+		patch.position = Vector2(px, py)
+		patch.color = Color(0.1, 0.14, 0.145, patch_rng.randf_range(0.35, 0.55))
+		_arena.add_child(patch)
+
 	for i in range(-8, 9):
 		var h := Line2D.new()
 		h.width = 1.0
-		h.default_color = Color(0.15, 0.2, 0.22, 0.7)
+		h.default_color = Color(0.18, 0.24, 0.26, 0.45)
 		h.points = PackedVector2Array([Vector2(-half, i * 240.0), Vector2(half, i * 240.0)])
 		_arena.add_child(h)
 		var v := Line2D.new()
 		v.width = 1.0
-		v.default_color = Color(0.15, 0.2, 0.22, 0.7)
+		v.default_color = Color(0.18, 0.24, 0.26, 0.45)
 		v.points = PackedVector2Array([Vector2(i * 240.0, -half), Vector2(i * 240.0, half)])
 		_arena.add_child(v)
+
+	# Faint spawn cross — orientation cue without HUD clutter.
+	var cross := Line2D.new()
+	cross.width = 1.5
+	cross.default_color = Color(0.35, 0.55, 0.58, 0.35)
+	cross.points = PackedVector2Array([Vector2(-48, 0), Vector2(48, 0)])
+	_arena.add_child(cross)
+	var cross_v := Line2D.new()
+	cross_v.width = 1.5
+	cross_v.default_color = Color(0.35, 0.55, 0.58, 0.35)
+	cross_v.points = PackedVector2Array([Vector2(0, -48), Vector2(0, 48)])
+	_arena.add_child(cross_v)
+
+
+func _circle_poly(r: float, steps: int = 24) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in steps:
+		var ang := TAU * float(i) / float(steps)
+		out.append(Vector2(cos(ang), sin(ang)) * r)
+	return out
+
+
+func _irregular_blob(r: float, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var steps := 7
+	for i in steps:
+		var ang := TAU * float(i) / float(steps)
+		var rr := r * rng.randf_range(0.65, 1.15)
+		out.append(Vector2(cos(ang), sin(ang)) * rr)
+	return out
