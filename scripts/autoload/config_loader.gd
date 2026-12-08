@@ -133,13 +133,58 @@ func is_line_type(type_name: String) -> bool:
 	return t == "linha" or t.begins_with("linha ") or t == "line" or t.begins_with("line ")
 
 
+func is_barrier_type(type_name: String) -> bool:
+	var t := type_name.strip_edges().to_lower()
+	return t == "barreira" or t.begins_with("barreira ") or t == "barrier" or t.begins_with("barrier ")
+
+
+func is_heal_type(type_name: String) -> bool:
+	var t := type_name.strip_edges().to_lower()
+	return t == "cura" or t.begins_with("cura ") or t == "heal" or t.begins_with("heal ")
+
+
+func is_orbital_type(type_name: String) -> bool:
+	## `orbital/impacto` and loose aliases.
+	var t := type_name.strip_edges().to_lower()
+	return (
+		t == "orbital/impacto"
+		or t == "orbital"
+		or t.begins_with("orbital ")
+		or t.begins_with("orbital/")
+	)
+
+
+func is_random_target_type(type_name: String) -> bool:
+	var t := type_name.strip_edges().to_lower()
+	return (
+		t == "alvo aleatório"
+		or t == "alvo aleatorio"
+		or t.begins_with("alvo aleat")
+		or t == "random target"
+	)
+
+
+func is_multi_projectile_type(type_name: String) -> bool:
+	var t := type_name.strip_edges().to_lower()
+	return t.find("múltiplo") >= 0 or t.find("multiplo") >= 0 or t.find("multiple") >= 0
+
+
+func is_large_projectile_type(type_name: String) -> bool:
+	var t := type_name.strip_edges().to_lower()
+	return t.find("grande") >= 0 or t.find("large") >= 0
+
+
 func is_mvp_jutsu_type(type_name: String) -> bool:
-	## Runtime-supported AutoCast types (MVP subset + post-MVP linha).
+	## Runtime-supported AutoCast types (MVP + post-MVP expansions).
 	return (
 		is_projectile_type(type_name)
 		or is_aura_type(type_name)
 		or is_area_type(type_name)
 		or is_line_type(type_name)
+		or is_barrier_type(type_name)
+		or is_heal_type(type_name)
+		or is_orbital_type(type_name)
+		or is_random_target_type(type_name)
 	)
 
 
@@ -157,7 +202,7 @@ func is_mvp_runtime_jutsu(def: Dictionary, prefer_canon: bool = true) -> bool:
 
 
 func mvp_jutsus(prefer_canon: bool = true) -> Array:
-	## Runtime-ready jutsu defs for supported AutoCast types (projétil / aura / área / linha).
+	## Runtime-ready jutsu defs for supported AutoCast types.
 	var out: Array = []
 	for entry in jutsus.get("jutsus", []):
 		if not entry is Dictionary:

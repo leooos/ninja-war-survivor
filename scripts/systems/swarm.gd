@@ -159,6 +159,21 @@ func nearest_enemy(from: Vector2, max_range: float = 500.0) -> Node2D:
 	return best
 
 
+func random_enemy(from: Vector2 = Vector2.ZERO, max_range: float = 0.0) -> Node2D:
+	## Uniform pick among alive enemies (optionally range-limited). For alvo aleatório.
+	var candidates: Array = []
+	var max_r2 := max_range * max_range if max_range > 0.0 else -1.0
+	for e in _enemies:
+		if not e.alive:
+			continue
+		if max_r2 >= 0.0 and from.distance_squared_to(e.global_position) > max_r2:
+			continue
+		candidates.append(e)
+	if candidates.is_empty():
+		return null
+	return candidates[randi() % candidates.size()]
+
+
 func enemies_near(point: Vector2, radius: float) -> Array:
 	var out: Array = []
 	var r2 := radius * radius

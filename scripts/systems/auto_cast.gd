@@ -1,19 +1,31 @@
 extends Node
-## Auto-cast timers + type interpreter: projétil, aura, área, linha.
+## Auto-cast timers + type interpreter: projétil(+multi/grande), aura, área, linha,
+## barreira, cura, orbital/impacto, alvo aleatório.
 
 const ProjectileScript := preload("res://scripts/entities/projectile.gd")
 const AuraFieldScript := preload("res://scripts/entities/aura_field.gd")
 const AreaBlastScript := preload("res://scripts/entities/area_blast.gd")
 const LineSlashScript := preload("res://scripts/entities/line_slash.gd")
+const BarrierWallScript := preload("res://scripts/entities/barrier_wall.gd")
+const HealPulseScript := preload("res://scripts/entities/heal_pulse.gd")
 
-const PROJECTILE_POOL := 64
+const PROJECTILE_POOL := 72
 const AURA_POOL := 16
-const AREA_POOL := 16
+const AREA_POOL := 20
 const LINE_POOL := 12
+const BARRIER_POOL := 10
+const HEAL_POOL := 8
 const KUNAI_SPEED := 420.0
 const KUNAI_LIFE := 1.1
 const SHURIKEN_LIFE := 1.6
 const HIT_RADIUS := 16.0
+const MULTI_COUNT := 4
+const MULTI_SPREAD_DEG := 28.0
+const LARGE_SPEED := 300.0
+const LARGE_LIFE := 1.35
+const LARGE_HIT_RADIUS := 34.0
+const LARGE_SCALE := 2.2
+const LARGE_KNOCKBACK := 22.0
 const AURA_RADIUS := 54.0
 const AURA_TICK_LIFE := 0.28
 const PULSE_RADIUS := 88.0
@@ -26,6 +38,20 @@ const LINE_LENGTH := 230.0
 const LINE_HALF_WIDTH := 16.0
 const LINE_LIFE := 0.22
 const LINE_AIM_RANGE := 560.0
+const BARRIER_LENGTH := 150.0
+const BARRIER_HALF_THICKNESS := 20.0
+const BARRIER_OFFSET := 46.0
+const BARRIER_LIFE := 2.6
+const BARRIER_PUSH := 18.0
+const HEAL_PULSE_LIFE := 0.42
+const ORBITAL_SPEED := 360.0
+const ORBITAL_LIFE := 1.4
+const ORBITAL_HIT_RADIUS := 24.0
+const ORBITAL_BLAST_RADIUS := 48.0
+const ORBITAL_BLAST_LIFE := 0.35
+const RANDOM_AIM_RANGE := 640.0
+const RANDOM_BLAST_RADIUS := 42.0
+const RANDOM_BLAST_LIFE := 0.4
 
 var player: Node2D
 var swarm: Node
@@ -39,6 +65,10 @@ var _areas: Array = []
 var _inactive_areas: Array = []
 var _lines: Array = []
 var _inactive_lines: Array = []
+var _barriers: Array = []
+var _inactive_barriers: Array = []
+var _heals: Array = []
+var _inactive_heals: Array = []
 var _timers: Dictionary = {}  # jutsu_id -> remaining cooldown
 var cast_counts: Dictionary = {}  # jutsu_id -> times fired (smoke / debug)
 var enabled: bool = true
@@ -59,6 +89,11 @@ func setup(p_player: Node2D, p_swarm: Node, p_damage: Node, p_world: Node2D) -> 
 
 func cast_count(id: String) -> int:
 	return int(cast_counts.get(id, 0))
+
+
+func force_ready(id: String) -> void:
+	## Smoke/debug: next tick will fire this jutsu immediately.
+	_timers[id] = 0.0
 
 
 func _build_pools() -> void:
@@ -86,6 +121,18 @@ func _build_pools() -> void:
 		slash.deactivate()
 		_lines.append(slash)
 		_inactive_lines.append(slash)
+	for i in BARRIER_POOL:
+		var wall: Node2D = BarrierWallScript.new()
+		_world.add_child(wall)
+		wall.deactivate()
+		_barriers.append(wall)
+		_inactive_barriers.append(wall)
+	for i in HEAL_POOL:
+		var pulse: Node2D = HealPulseScript.new()
+		_world.add_child(pulse)
+		pulse.deactivate()
+		_heals.append(pulse)
+		_inactive_heals.append(pulse)
 
 
 func tick(delta: float) -> void:
@@ -106,6 +153,8 @@ func tick(delta: float) -> void:
 	_tick_auras(delta)
 	_tick_areas(delta)
 	_tick_lines(delta)
+	_tick_barriers(delta)
+	_tick_heals(delta)
 
 
 func _cast(slot: Dictionary) -> void:
@@ -113,6 +162,9 @@ func _cast(slot: Dictionary) -> void:
 	var level := int(slot.get("level", 1))
 	var def := ConfigLoader.jutsu_by_id(id)
 	if def.is_empty():
+		return
+	# Arch C: never fire ⚠️ / canon:false even if smoke/debug injects them into slots.
+	if bool(def.get("canon", true)) == false:
 		return
 	var stats := ConfigLoader.jutsu_level_stats(def, level)
 	var damage := float(stats.get("damage", 8)) * maxf(0.01, RunState.damage_multiplier)
@@ -135,12 +187,40 @@ func _cast(slot: Dictionary) -> void:
 		"fuuton_shinkuuha":
 			_cast_line_slash(damage, id)
 			return
+		"doton_doryuuheki":
+			_cast_barrier(damage, id)
+			return
+		"byakugou_cura":
+			_cast_heal(stats, id)
+			return
+		"katon_housenka":
+			_cast_multi_projectile(damage)
+			return
+		"suiton_suiryuudan":
+			_cast_large_projectile(damage, id)
+			return
+		"rasengan":
+			_cast_orbital_impact(damage, id)
+			return
 		_:
 			pass
 
 	# Type fallbacks stay available; playable pool is canon-filtered upstream.
-	if ConfigLoader.is_projectile_type(type_name):
-		_cast_kunai(damage)
+	if ConfigLoader.is_heal_type(type_name):
+		_cast_heal(stats, id)
+	elif ConfigLoader.is_barrier_type(type_name):
+		_cast_barrier(damage, id)
+	elif ConfigLoader.is_orbital_type(type_name):
+		_cast_orbital_impact(damage, id)
+	elif ConfigLoader.is_random_target_type(type_name):
+		_cast_random_target(damage, id)
+	elif ConfigLoader.is_projectile_type(type_name):
+		if ConfigLoader.is_multi_projectile_type(type_name):
+			_cast_multi_projectile(damage)
+		elif ConfigLoader.is_large_projectile_type(type_name):
+			_cast_large_projectile(damage, id)
+		else:
+			_cast_kunai(damage)
 	elif ConfigLoader.is_aura_type(type_name):
 		if type_name.find("puls") >= 0:
 			_cast_aura_pulse(damage, id)
@@ -163,11 +243,112 @@ func _cast_kunai(damage: float) -> void:
 	proj.fire(player.global_position, dir, damage, KUNAI_SPEED, KUNAI_LIFE, "kunai_barrage", false)
 
 
+func _cast_multi_projectile(damage: float) -> void:
+	## Fan of small fireballs (projétil múltiplo) toward nearest foe / facing.
+	var target: Node2D = swarm.nearest_enemy(player.global_position, 560.0)
+	var base: Vector2 = player.facing if target == null else (target.global_position - player.global_position)
+	if base == Vector2.ZERO:
+		base = Vector2.RIGHT
+	base = base.normalized()
+	var half := float(MULTI_COUNT - 1) * 0.5
+	for i in MULTI_COUNT:
+		var proj := _acquire_projectile()
+		if proj == null:
+			return
+		var offset_deg := (float(i) - half) * (MULTI_SPREAD_DEG / maxf(half, 1.0))
+		var dir := base.rotated(deg_to_rad(offset_deg))
+		proj.fire(
+			player.global_position,
+			dir,
+			damage,
+			KUNAI_SPEED * 0.92,
+			KUNAI_LIFE,
+			"katon_housenka",
+			false,
+			HIT_RADIUS * 0.9,
+			0.0,
+			0.85
+		)
+		proj.set_tint(Color(1.0, 0.45, 0.12, 1.0))
+
+
+func _cast_large_projectile(damage: float, jutsu_id: String) -> void:
+	var target: Node2D = swarm.nearest_enemy(player.global_position, 600.0)
+	var dir: Vector2 = player.facing if target == null else (target.global_position - player.global_position)
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+	var proj := _acquire_projectile()
+	if proj == null:
+		return
+	proj.fire(
+		player.global_position,
+		dir,
+		damage,
+		LARGE_SPEED,
+		LARGE_LIFE,
+		jutsu_id,
+		true,
+		LARGE_HIT_RADIUS,
+		LARGE_KNOCKBACK,
+		LARGE_SCALE
+	)
+
+
 func _cast_orbit_shuriken(damage: float) -> void:
 	var proj := _acquire_projectile()
 	if proj == null:
 		return
 	proj.fire_orbit(player, damage, SHURIKEN_LIFE, "shuriken_kage_bunshin", 54.0)
+
+
+func _cast_orbital_impact(damage: float, jutsu_id: String) -> void:
+	## Seek nearest foe; on contact AutoCast also spawns a small impact blast.
+	var target: Node2D = swarm.nearest_enemy(player.global_position, 520.0)
+	var proj := _acquire_projectile()
+	if proj == null:
+		return
+	if target == null:
+		var dir: Vector2 = player.facing if player.facing != Vector2.ZERO else Vector2.RIGHT
+		proj.fire(
+			player.global_position,
+			dir,
+			damage,
+			ORBITAL_SPEED,
+			ORBITAL_LIFE,
+			jutsu_id,
+			false,
+			ORBITAL_HIT_RADIUS,
+			0.0,
+			1.6
+		)
+		proj.explode_on_hit = true
+		proj.set_tint(Color(0.55, 0.95, 0.85, 1.0))
+	else:
+		proj.fire_seek(
+			player.global_position,
+			target,
+			damage,
+			ORBITAL_SPEED,
+			ORBITAL_LIFE,
+			jutsu_id,
+			ORBITAL_HIT_RADIUS,
+			true
+		)
+
+
+func _cast_random_target(damage: float, jutsu_id: String) -> void:
+	## Lightning strike on a random living enemy (runtime for alvo aleatório).
+	var target: Node2D = swarm.random_enemy(player.global_position, RANDOM_AIM_RANGE)
+	if target == null:
+		target = swarm.nearest_enemy(player.global_position, RANDOM_AIM_RANGE)
+	if target == null:
+		return
+	var blast := _acquire_area()
+	if blast == null:
+		return
+	blast.fire(target.global_position, damage, RANDOM_BLAST_RADIUS, RANDOM_BLAST_LIFE, jutsu_id, false)
+	blast.set_tint(Color(0.55, 0.75, 1.0, 0.45), Color(0.85, 0.95, 1.0, 0.9))
+	_apply_area_hits(blast, damage, true)
 
 
 func _cast_aura_continuous(damage: float, jutsu_id: String) -> void:
@@ -212,6 +393,33 @@ func _cast_line_slash(damage: float, jutsu_id: String) -> void:
 	_apply_line_hits(slash)
 
 
+func _cast_barrier(damage: float, jutsu_id: String) -> void:
+	## Earth wall ahead of facing; damages + light push on contact ticks.
+	var dir: Vector2 = player.facing
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+	dir = dir.normalized()
+	var origin: Vector2 = player.global_position + dir * BARRIER_OFFSET
+	var wall := _acquire_barrier()
+	if wall == null:
+		return
+	wall.fire(origin, dir, damage, BARRIER_LENGTH, BARRIER_HALF_THICKNESS, BARRIER_LIFE, jutsu_id)
+	_apply_barrier_hits(wall, true)
+
+
+func _cast_heal(stats: Dictionary, jutsu_id: String) -> void:
+	## Periodic self-heal. Prefers JSON `heal`; falls back to level-scaled amount.
+	var amount := float(stats.get("heal", 0))
+	if amount <= 0.0:
+		var level := int(stats.get("level", 1))
+		amount = 10.0 + float(level) * 2.0
+	var pulse := _acquire_heal()
+	if pulse:
+		pulse.activate(player, amount, HEAL_PULSE_LIFE, jutsu_id)
+	if player and player.has_method("heal"):
+		player.heal(amount)
+
+
 func _tick_projectiles(delta: float) -> void:
 	for proj in _projectiles:
 		if not proj.active:
@@ -219,16 +427,34 @@ func _tick_projectiles(delta: float) -> void:
 		if not proj.tick(delta):
 			_inactive_projectiles.append(proj)
 			continue
-		var hits: Array = swarm.enemies_near(proj.global_position, HIT_RADIUS)
+		var radius: float = maxf(float(proj.hit_radius), 4.0)
+		var hits: Array = swarm.enemies_near(proj.global_position, radius)
 		for enemy in hits:
 			if proj.already_hit(enemy):
 				continue
 			proj.mark_hit(enemy)
 			damage_system.hit_enemy(enemy, proj.damage, proj.global_position)
+			if float(proj.knockback) > 0.0 and enemy.has_method("apply_knockback"):
+				var push_dir: Vector2 = proj.velocity
+				if push_dir == Vector2.ZERO:
+					push_dir = enemy.global_position - player.global_position
+				if push_dir != Vector2.ZERO:
+					enemy.apply_knockback(push_dir.normalized() * float(proj.knockback))
+			if proj.explode_on_hit:
+				_spawn_impact_blast(proj.global_position, proj.damage * 0.55, proj.jutsu_id)
 			if not proj.pierce:
 				proj.deactivate()
 				_inactive_projectiles.append(proj)
 				break
+
+
+func _spawn_impact_blast(at: Vector2, damage: float, jutsu_id: String) -> void:
+	var blast := _acquire_area()
+	if blast == null:
+		return
+	blast.fire(at, damage, ORBITAL_BLAST_RADIUS, ORBITAL_BLAST_LIFE, jutsu_id, false)
+	blast.set_tint(Color(0.4, 0.95, 0.8, 0.4), Color(0.85, 1.0, 0.95, 0.85))
+	_apply_area_hits(blast, damage, true)
 
 
 func _tick_auras(delta: float) -> void:
@@ -257,6 +483,26 @@ func _tick_lines(delta: float) -> void:
 			continue
 		if not slash.tick(delta):
 			_inactive_lines.append(slash)
+
+
+func _tick_barriers(delta: float) -> void:
+	for wall in _barriers:
+		if not wall.active:
+			continue
+		if not wall.tick(delta):
+			_inactive_barriers.append(wall)
+			continue
+		if wall.should_apply_tick():
+			wall.clear_hits()
+			_apply_barrier_hits(wall, false)
+
+
+func _tick_heals(delta: float) -> void:
+	for pulse in _heals:
+		if not pulse.active:
+			continue
+		if not pulse.tick(delta):
+			_inactive_heals.append(pulse)
 
 
 func _apply_aura_hits(field: Node2D) -> void:
@@ -294,6 +540,20 @@ func _apply_line_hits(slash: Node2D) -> void:
 			continue
 		slash.mark_hit(enemy)
 		damage_system.hit_enemy(enemy, slash.damage, enemy.global_position)
+
+
+func _apply_barrier_hits(wall: Node2D, mark_once: bool) -> void:
+	var candidates: Array = swarm.enemies_near(wall.midpoint(), wall.query_radius())
+	for enemy in candidates:
+		if not wall.contains_point(enemy.global_position):
+			continue
+		if mark_once and wall.already_hit(enemy):
+			continue
+		if mark_once or not wall.already_hit(enemy):
+			wall.mark_hit(enemy)
+			damage_system.hit_enemy(enemy, wall.damage, enemy.global_position)
+		if enemy.has_method("apply_knockback"):
+			enemy.apply_knockback(wall.direction * BARRIER_PUSH)
 
 
 func _in_line_segment(to_p: Vector2, aim: Vector2, reach: float, half_width: float) -> bool:
@@ -335,3 +595,15 @@ func _acquire_line() -> Node2D:
 	if _inactive_lines.is_empty():
 		return null
 	return _inactive_lines.pop_back()
+
+
+func _acquire_barrier() -> Node2D:
+	if _inactive_barriers.is_empty():
+		return null
+	return _inactive_barriers.pop_back()
+
+
+func _acquire_heal() -> Node2D:
+	if _inactive_heals.is_empty():
+		return null
+	return _inactive_heals.pop_back()

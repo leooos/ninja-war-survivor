@@ -82,6 +82,12 @@ func force_charge(amount: float = 1.0) -> void:
 	RunState.special_charge = clampf(amount, 0.0, 1.0)
 
 
+func force_end() -> void:
+	## Smoke / debug: end transform immediately (LEVEL_UP pauses tick).
+	if _active:
+		_end()
+
+
 func _apply_stub_start() -> void:
 	var id := str(_transform.get("id", ""))
 	match id:

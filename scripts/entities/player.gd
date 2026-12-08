@@ -122,6 +122,25 @@ func apply_attack_damage(amount: float) -> void:
 	_apply_damage(amount, false)
 
 
+func heal(amount: float) -> float:
+	## Restore HP from AutoCast cura. Returns actual amount applied.
+	if amount <= 0.0:
+		return 0.0
+	if RunState.phase != RunState.Phase.PLAYING and RunState.phase != RunState.Phase.BOSS:
+		return 0.0
+	var before := RunState.hp
+	RunState.hp = minf(RunState.max_hp, RunState.hp + amount)
+	var gained := RunState.hp - before
+	if gained > 0.0:
+		hp_changed.emit(RunState.hp, RunState.max_hp)
+		modulate = Color(0.65, 1.0, 0.75, 1.0)
+		get_tree().create_timer(0.18).timeout.connect(func() -> void:
+			if is_instance_valid(self) and _dash_time_left <= 0.0 and _iframe_flash <= 0.0:
+				modulate = Color(1, 1, 1, 1)
+		)
+	return gained
+
+
 func apply_slow(mult: float, duration: float) -> void:
 	## Brief move slow from traps (Suirō). Does not stack upward — keeps the stronger slow.
 	if duration <= 0.0:

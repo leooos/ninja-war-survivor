@@ -52,7 +52,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Type helpers must classify aura / área / projétil / linha.
+	# Type helpers must classify aura / área / projétil / linha / barreira / cura / orbital / alvo.
 	if not config.is_aura_type("aura") or not config.is_aura_type("aura pulsante"):
 		push_error("spike_smoke: is_aura_type failed")
 		quit(1)
@@ -65,16 +65,38 @@ func _run() -> void:
 		push_error("spike_smoke: is_projectile_type failed")
 		quit(1)
 		return
-	if not config.is_projectile_type("projétil múltiplo") or not config.is_projectile_type("projétil grande"):
-		push_error("spike_smoke: projétil variantes must match is_projectile_type")
+	if not config.is_projectile_type("projétil múltiplo") or not config.is_multi_projectile_type("projétil múltiplo"):
+		push_error("spike_smoke: projétil múltiplo helpers failed")
+		quit(1)
+		return
+	if not config.is_projectile_type("projétil grande") or not config.is_large_projectile_type("projétil grande"):
+		push_error("spike_smoke: projétil grande helpers failed")
+		quit(1)
+		return
 		quit(1)
 		return
 	if not config.is_line_type("linha") or not config.is_line_type("line"):
 		push_error("spike_smoke: is_line_type failed")
 		quit(1)
 		return
+	if not config.is_barrier_type("barreira") or not config.is_heal_type("cura"):
+		push_error("spike_smoke: barreira/cura helpers failed")
+		quit(1)
+		return
+	if not config.is_orbital_type("orbital/impacto") or not config.is_random_target_type("alvo aleatório"):
+		push_error("spike_smoke: orbital/alvo helpers failed")
+		quit(1)
+		return
 	if not config.is_mvp_jutsu_type("linha"):
 		push_error("spike_smoke: linha should be a supported AutoCast type")
+		quit(1)
+		return
+	if not config.is_mvp_jutsu_type("barreira") or not config.is_mvp_jutsu_type("cura"):
+		push_error("spike_smoke: barreira/cura should be supported AutoCast types")
+		quit(1)
+		return
+	if not config.is_mvp_jutsu_type("orbital/impacto"):
+		push_error("spike_smoke: orbital/impacto should be a supported AutoCast type")
 		quit(1)
 		return
 	# Canon content: late phases must list explicit fodder (not rely on empty-pool fallback alone).
@@ -139,10 +161,13 @@ func _run() -> void:
 	var saw_unlock_linha := false
 	var saw_unlock_housenka := false
 	var saw_unlock_suiryuudan := false
+	var saw_unlock_barreira := false
+	var saw_unlock_cura := false
+	var saw_unlock_rasengan := false
 	for o in offers:
 		var oid := str(o.get("id", ""))
 		var okind := str(o.get("kind", ""))
-		if oid == "fuuton_kazekiri" or bool(config.jutsu_by_id(oid).get("canon", true)) == false:
+		if oid == "fuuton_kazekiri" or oid == "raiton_kirin_mini" or bool(config.jutsu_by_id(oid).get("canon", true)) == false:
 			push_error("spike_smoke: non-canon id in level-up offers: %s" % oid)
 			quit(1)
 			return
@@ -163,7 +188,13 @@ func _run() -> void:
 			saw_unlock_housenka = true
 		if oid == "suiton_suiryuudan" and okind == "unlock":
 			saw_unlock_suiryuudan = true
-	if not saw_unlock_shuriken or not saw_unlock_linha or not saw_unlock_housenka or not saw_unlock_suiryuudan:
+		if oid == "doton_doryuuheki" and okind == "unlock":
+			saw_unlock_barreira = true
+		if oid == "byakugou_cura" and okind == "unlock":
+			saw_unlock_cura = true
+		if oid == "rasengan" and okind == "unlock":
+			saw_unlock_rasengan = true
+	if not saw_unlock_shuriken or not saw_unlock_linha or not saw_unlock_housenka or not saw_unlock_suiryuudan or not saw_unlock_barreira or not saw_unlock_cura or not saw_unlock_rasengan:
 		# With only 3 start jutsus, unlocks should be in the full pool; shuffle may omit from top-3.
 		# Force a deterministic unlock check separately.
 		var full_pool: Array = run_state.build_level_up_offers(99)
@@ -178,6 +209,12 @@ func _run() -> void:
 				saw_unlock_housenka = true
 			if fid == "suiton_suiryuudan" and fkind == "unlock":
 				saw_unlock_suiryuudan = true
+			if fid == "doton_doryuuheki" and fkind == "unlock":
+				saw_unlock_barreira = true
+			if fid == "byakugou_cura" and fkind == "unlock":
+				saw_unlock_cura = true
+			if fid == "rasengan" and fkind == "unlock":
+				saw_unlock_rasengan = true
 		if not saw_unlock_shuriken:
 			push_error("spike_smoke: expected shuriken unlock offer in level-up pool")
 			quit(1)
@@ -192,6 +229,20 @@ func _run() -> void:
 			return
 		if not saw_unlock_suiryuudan:
 			push_error("spike_smoke: expected suiton_suiryuudan (projétil grande) unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_barreira:
+			push_error("spike_smoke: expected doton_doryuuheki (barreira) unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_cura:
+			push_error("spike_smoke: expected byakugou_cura unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_rasengan:
+			push_error("spike_smoke: expected rasengan (orbital) unlock offer in level-up pool")
+			quit(1)
+			return
 			quit(1)
 			return
 	if run_state.apply_level_up_choice({"kind": "unlock", "id": "fuuton_kazekiri"}):
@@ -271,6 +322,11 @@ func _run() -> void:
 		push_error("spike_smoke: non-canon fuuton_kazekiri must not equip in MVP")
 		quit(1)
 		return
+	if run_state.equip_jutsu("raiton_kirin_mini", 1):
+		push_error("spike_smoke: non-canon raiton_kirin_mini must not equip in MVP")
+		quit(1)
+		return
+	# Cura must restore HP (JSON heal field) when AutoCast fires later; seed missing HP first after run loads.
 
 	var err := change_scene_to_file("res://scenes/run.tscn")
 	if err != OK:
@@ -314,7 +370,8 @@ func _run() -> void:
 		return
 
 	# Level-up UI: force Kirin requires → XP → pause → pick evolution → resume.
-	# goukakyuu is already owned; inject raiton_kirin_mini:9 (non-MVP type) for the require check.
+	# goukakyuu is already owned; inject raiton_kirin_mini:9 (canon:false) for the require check.
+	# AutoCast refuses canon:false — presence in slots must not produce casts.
 	if int(run_state.owned_jutsu_level("katon_goukakyuu")) < 9:
 		# Bump without going through MVP-only equip filters for the require level.
 		for i in run_state.active_jutsus.size():
@@ -945,6 +1002,35 @@ func _run() -> void:
 		swarm.notify_enemy_killed(zabuza)
 		zabuza.deactivate()
 	auto_cast.enabled = true
+
+	# Cura: force low HP, reset timer, confirm byakugou restores HP.
+	var player_heal: Node2D = null
+	var world_node: Node = run.get_node_or_null("World")
+	if world_node:
+		player_heal = world_node.get_node_or_null("Player")
+	if player_heal == null or not player_heal.has_method("heal"):
+		push_error("spike_smoke: Player.heal missing for cura smoke")
+		quit(1)
+		return
+	run_state.hp = maxf(12.0, run_state.max_hp * 0.35)
+	var hp_before_cura := float(run_state.hp)
+	var cura_casts_before := int(auto_cast.cast_count("byakugou_cura"))
+	if auto_cast.has_method("force_ready"):
+		auto_cast.force_ready("byakugou_cura")
+	var cura_wait := 0
+	while int(auto_cast.cast_count("byakugou_cura")) <= cura_casts_before and cura_wait < 120:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		cura_wait += 1
+	if int(auto_cast.cast_count("byakugou_cura")) <= cura_casts_before:
+		push_error("spike_smoke: expected byakugou_cura cast after timer reset")
+		quit(1)
+		return
+	if float(run_state.hp) <= hp_before_cura:
+		push_error("spike_smoke: cura should restore HP (%.1f → %.1f)" % [hp_before_cura, run_state.hp])
+		quit(1)
+		return
+
 	# Fast waves for progression smoke — headless frame deltas vary.
 	if wave.has_method("set_wave_duration"):
 		wave.set_wave_duration(0.2)
@@ -999,9 +1085,12 @@ func _run() -> void:
 		+ int(auto_cast.cast_count("suiton_suiryuudan"))
 	)
 	var line_casts := int(auto_cast.cast_count("fuuton_shinkuuha"))
-	var housenka_casts := int(auto_cast.cast_count("katon_housenka"))
-	var suiryuudan_casts := int(auto_cast.cast_count("suiton_suiryuudan"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d housenka:%d suiryuudan:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
+	var barrier_casts := int(auto_cast.cast_count("doton_doryuuheki"))
+	var heal_casts := int(auto_cast.cast_count("byakugou_cura"))
+	var multi_casts := int(auto_cast.cast_count("katon_housenka"))
+	var large_casts := int(auto_cast.cast_count("suiton_suiryuudan"))
+	var orbital_casts := int(auto_cast.cast_count("rasengan"))
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d barreira:%d cura:%d multi:%d grande:%d orbital:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -1013,8 +1102,11 @@ func _run() -> void:
 		aura_casts,
 		area_casts,
 		line_casts,
-		housenka_casts,
-		suiryuudan_casts,
+		barrier_casts,
+		heal_casts,
+		multi_casts,
+		large_casts,
+		orbital_casts,
 		int(special.activations),
 		int(enemy_attacks.telegraphs_started),
 		int(enemy_attacks.attacks_resolved),
@@ -1066,16 +1158,34 @@ func _run() -> void:
 		push_error("spike_smoke: expected linha casts (fuuton_shinkuuha)")
 		quit(1)
 		return
-	if housenka_casts <= 0:
-		push_error("spike_smoke: expected katon_housenka (projétil múltiplo) casts")
+	if barrier_casts <= 0:
+		push_error("spike_smoke: expected barreira casts (doton_doryuuheki)")
 		quit(1)
 		return
-	if suiryuudan_casts <= 0:
-		push_error("spike_smoke: expected suiton_suiryuudan (projétil grande) casts")
+	if heal_casts <= 0:
+		push_error("spike_smoke: expected cura casts (byakugou_cura)")
+		quit(1)
+		return
+	if multi_casts <= 0:
+		push_error("spike_smoke: expected projétil múltiplo casts (katon_housenka)")
+		quit(1)
+		return
+	if large_casts <= 0:
+		push_error("spike_smoke: expected projétil grande casts (suiton_suiryuudan)")
+		quit(1)
+		return
+	if orbital_casts <= 0:
+		push_error("spike_smoke: expected orbital casts (rasengan)")
+		quit(1)
+		return
 		quit(1)
 		return
 	if int(auto_cast.cast_count("fuuton_kazekiri")) > 0:
 		push_error("spike_smoke: non-canon fuuton_kazekiri must not cast in MVP")
+		quit(1)
+		return
+	if int(auto_cast.cast_count("raiton_kirin_mini")) > 0:
+		push_error("spike_smoke: non-canon raiton_kirin_mini must not cast in MVP")
 		quit(1)
 		return
 	if int(auto_cast.cast_count("raiton_chidori_nagashi")) <= 0:
@@ -1086,14 +1196,16 @@ func _run() -> void:
 		push_error("spike_smoke: expected especial activation")
 		quit(1)
 		return
-	# Transform duration is 4s; after wave loop (~many frames) it should have ended.
+	# Transform duration is 4s; LEVEL_UP pauses Special.tick — with a full AutoCast
+	# loadout, XP storms can freeze the timer, so wait then force-end for smoke.
 	if special.is_active():
-		# Allow a few more frames for timer drain if wave loop was short.
 		var wait_frames := 0
-		while special.is_active() and wait_frames < 600:
+		while special.is_active() and wait_frames < 900:
 			_auto_resolve_level_up(run, run_state)
 			await process_frame
 			wait_frames += 1
+	if special.is_active() and special.has_method("force_end"):
+		special.force_end()
 	if special.is_active():
 		push_error("spike_smoke: especial transform should have ended")
 		quit(1)

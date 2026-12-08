@@ -74,6 +74,13 @@ func should_apply_tick() -> bool:
 	return false
 
 
+func set_tint(outer: Color, inner: Color = Color(-1, -1, -1, -1)) -> void:
+	if _body:
+		_body.color = outer
+	if _core and inner.a >= 0.0:
+		_core.color = inner
+
+
 func already_hit(enemy: Object) -> bool:
 	return hit_ids.has(enemy.get_instance_id())
 
