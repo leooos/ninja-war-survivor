@@ -8,9 +8,12 @@ const DEFAULT_MAX_HP := 100.0
 const MVP_START_JUTSU_IDS := ["kunai_barrage", "raiton_chidori_nagashi", "katon_goukakyuu"]
 ## Extra runtime-supported ids — canon only (arch decision C: avoid ⚠️ playable).
 ## Includes post-MVP `linha` (fuuton_shinkuuha) once AutoCast has a runtime for it.
+## `projétil múltiplo` / `projétil grande` use the shared projétil AutoCast fallback (no new runtime).
 const MVP_SUPPORTED_JUTSU_IDS := [
 	"kunai_barrage",
 	"shuriken_kage_bunshin",
+	"katon_housenka",
+	"suiton_suiryuudan",
 	"raiton_chidori_nagashi",
 	"katon_goukakyuu",
 	"fuuton_shinkuuha",

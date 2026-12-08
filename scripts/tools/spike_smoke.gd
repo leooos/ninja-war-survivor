@@ -65,6 +65,10 @@ func _run() -> void:
 		push_error("spike_smoke: is_projectile_type failed")
 		quit(1)
 		return
+	if not config.is_projectile_type("projétil múltiplo") or not config.is_projectile_type("projétil grande"):
+		push_error("spike_smoke: projétil variantes must match is_projectile_type")
+		quit(1)
+		return
 	if not config.is_line_type("linha") or not config.is_line_type("line"):
 		push_error("spike_smoke: is_line_type failed")
 		quit(1)
@@ -73,6 +77,28 @@ func _run() -> void:
 		push_error("spike_smoke: linha should be a supported AutoCast type")
 		quit(1)
 		return
+	# Canon content: late phases must list explicit fodder (not rely on empty-pool fallback alone).
+	for phase_id in ["raizes_arvore", "madara_final"]:
+		var phase_def := {}
+		for p in config.mvp_phases():
+			if str(p.get("id", "")) == phase_id:
+				phase_def = p
+				break
+		if phase_def.is_empty():
+			push_error("spike_smoke: missing mvp phase %s" % phase_id)
+			quit(1)
+			return
+		var pool: Array = phase_def.get("enemy_pool", [])
+		if pool.is_empty():
+			push_error("spike_smoke: phase %s enemy_pool should list canon fodder" % phase_id)
+			quit(1)
+			return
+		for pid in pool:
+			var edef: Dictionary = config.mvp_enemy_by_id(str(pid))
+			if edef.is_empty() or not bool(edef.get("canon", true)):
+				push_error("spike_smoke: phase %s pool id %s must be mvp+canon fodder" % [phase_id, pid])
+				quit(1)
+				return
 	var transforms: Array = config.mvp_transformations(true)
 	if transforms.is_empty():
 		push_error("spike_smoke: expected canon special transformations")
@@ -111,6 +137,8 @@ func _run() -> void:
 		return
 	var saw_unlock_shuriken := false
 	var saw_unlock_linha := false
+	var saw_unlock_housenka := false
+	var saw_unlock_suiryuudan := false
 	for o in offers:
 		var oid := str(o.get("id", ""))
 		var okind := str(o.get("kind", ""))
@@ -131,7 +159,11 @@ func _run() -> void:
 			saw_unlock_shuriken = true
 		if oid == "fuuton_shinkuuha" and okind == "unlock":
 			saw_unlock_linha = true
-	if not saw_unlock_shuriken or not saw_unlock_linha:
+		if oid == "katon_housenka" and okind == "unlock":
+			saw_unlock_housenka = true
+		if oid == "suiton_suiryuudan" and okind == "unlock":
+			saw_unlock_suiryuudan = true
+	if not saw_unlock_shuriken or not saw_unlock_linha or not saw_unlock_housenka or not saw_unlock_suiryuudan:
 		# With only 3 start jutsus, unlocks should be in the full pool; shuffle may omit from top-3.
 		# Force a deterministic unlock check separately.
 		var full_pool: Array = run_state.build_level_up_offers(99)
@@ -142,12 +174,24 @@ func _run() -> void:
 				saw_unlock_shuriken = true
 			if fid == "fuuton_shinkuuha" and fkind == "unlock":
 				saw_unlock_linha = true
+			if fid == "katon_housenka" and fkind == "unlock":
+				saw_unlock_housenka = true
+			if fid == "suiton_suiryuudan" and fkind == "unlock":
+				saw_unlock_suiryuudan = true
 		if not saw_unlock_shuriken:
 			push_error("spike_smoke: expected shuriken unlock offer in level-up pool")
 			quit(1)
 			return
 		if not saw_unlock_linha:
 			push_error("spike_smoke: expected fuuton_shinkuuha (linha) unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_housenka:
+			push_error("spike_smoke: expected katon_housenka (projétil múltiplo) unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_suiryuudan:
+			push_error("spike_smoke: expected suiton_suiryuudan (projétil grande) unlock offer in level-up pool")
 			quit(1)
 			return
 	if run_state.apply_level_up_choice({"kind": "unlock", "id": "fuuton_kazekiri"}):
@@ -948,9 +992,16 @@ func _run() -> void:
 	var alive: int = swarm.alive_count()
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
-	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
+	var proj_casts := (
+		int(auto_cast.cast_count("kunai_barrage"))
+		+ int(auto_cast.cast_count("shuriken_kage_bunshin"))
+		+ int(auto_cast.cast_count("katon_housenka"))
+		+ int(auto_cast.cast_count("suiton_suiryuudan"))
+	)
 	var line_casts := int(auto_cast.cast_count("fuuton_shinkuuha"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
+	var housenka_casts := int(auto_cast.cast_count("katon_housenka"))
+	var suiryuudan_casts := int(auto_cast.cast_count("suiton_suiryuudan"))
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d housenka:%d suiryuudan:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -962,6 +1013,8 @@ func _run() -> void:
 		aura_casts,
 		area_casts,
 		line_casts,
+		housenka_casts,
+		suiryuudan_casts,
 		int(special.activations),
 		int(enemy_attacks.telegraphs_started),
 		int(enemy_attacks.attacks_resolved),
@@ -1011,6 +1064,14 @@ func _run() -> void:
 		return
 	if line_casts <= 0:
 		push_error("spike_smoke: expected linha casts (fuuton_shinkuuha)")
+		quit(1)
+		return
+	if housenka_casts <= 0:
+		push_error("spike_smoke: expected katon_housenka (projétil múltiplo) casts")
+		quit(1)
+		return
+	if suiryuudan_casts <= 0:
+		push_error("spike_smoke: expected suiton_suiryuudan (projétil grande) casts")
 		quit(1)
 		return
 	if int(auto_cast.cast_count("fuuton_kazekiri")) > 0:
