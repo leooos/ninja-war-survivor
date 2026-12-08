@@ -141,20 +141,13 @@ jobs:
 
   # Static web host (arch §6.1). Deploys only from main / workflow_dispatch — not PRs.
   # Web preset uses variant/thread_support=false (no COOP/COEP headers required on Pages).
-  deploy-pages:
-    name: Deploy GitHub Pages
+  # Split upload vs deploy (actions/deploy-pages#451): same-job listing can race and
+  # miss the just-uploaded "github-pages" artifact.
+  prepare-pages:
+    name: Prepare GitHub Pages artifact
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: export-web
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Download web build
         uses: actions/download-artifact@v4
@@ -167,6 +160,21 @@ jobs:
         with:
           path: build/web
 
+  deploy-pages:
+    name: Deploy GitHub Pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: prepare-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
