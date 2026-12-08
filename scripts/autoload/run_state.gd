@@ -6,12 +6,14 @@ enum Phase { NONE, LOADING, PLAYING, LEVEL_UP, SPECIAL, BOSS, VICTORY, DEFEAT }
 const DEFAULT_MAX_HP := 100.0
 ## MVP start loadout: one of each family (projétil / aura / área). Canon only (arch C).
 const MVP_START_JUTSU_IDS := ["kunai_barrage", "raiton_chidori_nagashi", "katon_goukakyuu"]
-## Extra runtime-supported MVP ids — canon only (arch decision C: avoid ⚠️ playable).
+## Extra runtime-supported ids — canon only (arch decision C: avoid ⚠️ playable).
+## Includes post-MVP `linha` (fuuton_shinkuuha) once AutoCast has a runtime for it.
 const MVP_SUPPORTED_JUTSU_IDS := [
 	"kunai_barrage",
 	"shuriken_kage_bunshin",
 	"raiton_chidori_nagashi",
 	"katon_goukakyuu",
+	"fuuton_shinkuuha",
 ]
 
 var phase: Phase = Phase.NONE

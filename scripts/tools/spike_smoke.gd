@@ -52,7 +52,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# MVP type helpers must classify aura / área / projétil.
+	# Type helpers must classify aura / área / projétil / linha.
 	if not config.is_aura_type("aura") or not config.is_aura_type("aura pulsante"):
 		push_error("spike_smoke: is_aura_type failed")
 		quit(1)
@@ -63,6 +63,14 @@ func _run() -> void:
 		return
 	if not config.is_projectile_type("projétil"):
 		push_error("spike_smoke: is_projectile_type failed")
+		quit(1)
+		return
+	if not config.is_line_type("linha") or not config.is_line_type("line"):
+		push_error("spike_smoke: is_line_type failed")
+		quit(1)
+		return
+	if not config.is_mvp_jutsu_type("linha"):
+		push_error("spike_smoke: linha should be a supported AutoCast type")
 		quit(1)
 		return
 	var transforms: Array = config.mvp_transformations(true)
@@ -102,6 +110,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var saw_unlock_shuriken := false
+	var saw_unlock_linha := false
 	for o in offers:
 		var oid := str(o.get("id", ""))
 		var okind := str(o.get("kind", ""))
@@ -120,15 +129,25 @@ func _run() -> void:
 			return
 		if oid == "shuriken_kage_bunshin" and okind == "unlock":
 			saw_unlock_shuriken = true
-	if not saw_unlock_shuriken:
-		# With only 3 start jutsus, unlock should be in the full pool; shuffle may omit it from top-3.
+		if oid == "fuuton_shinkuuha" and okind == "unlock":
+			saw_unlock_linha = true
+	if not saw_unlock_shuriken or not saw_unlock_linha:
+		# With only 3 start jutsus, unlocks should be in the full pool; shuffle may omit from top-3.
 		# Force a deterministic unlock check separately.
 		var full_pool: Array = run_state.build_level_up_offers(99)
 		for o in full_pool:
-			if str(o.get("id", "")) == "shuriken_kage_bunshin" and str(o.get("kind", "")) == "unlock":
+			var fid := str(o.get("id", ""))
+			var fkind := str(o.get("kind", ""))
+			if fid == "shuriken_kage_bunshin" and fkind == "unlock":
 				saw_unlock_shuriken = true
+			if fid == "fuuton_shinkuuha" and fkind == "unlock":
+				saw_unlock_linha = true
 		if not saw_unlock_shuriken:
 			push_error("spike_smoke: expected shuriken unlock offer in level-up pool")
+			quit(1)
+			return
+		if not saw_unlock_linha:
+			push_error("spike_smoke: expected fuuton_shinkuuha (linha) unlock offer in level-up pool")
 			quit(1)
 			return
 	if run_state.apply_level_up_choice({"kind": "unlock", "id": "fuuton_kazekiri"}):
@@ -871,7 +890,8 @@ func _run() -> void:
 	var aura_casts := int(auto_cast.cast_count("raiton_chidori_nagashi"))
 	var area_casts := int(auto_cast.cast_count("katon_goukakyuu"))
 	var proj_casts := int(auto_cast.cast_count("kunai_barrage")) + int(auto_cast.cast_count("shuriken_kage_bunshin"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
+	var line_casts := int(auto_cast.cast_count("fuuton_shinkuuha"))
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -882,6 +902,7 @@ func _run() -> void:
 		proj_casts,
 		aura_casts,
 		area_casts,
+		line_casts,
 		int(special.activations),
 		int(enemy_attacks.telegraphs_started),
 		int(enemy_attacks.attacks_resolved),
@@ -927,6 +948,10 @@ func _run() -> void:
 		return
 	if area_casts <= 0:
 		push_error("spike_smoke: expected área casts (goukakyuu)")
+		quit(1)
+		return
+	if line_casts <= 0:
+		push_error("spike_smoke: expected linha casts (fuuton_shinkuuha)")
 		quit(1)
 		return
 	if int(auto_cast.cast_count("fuuton_kazekiri")) > 0:
