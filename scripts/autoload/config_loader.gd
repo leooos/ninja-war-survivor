@@ -143,6 +143,19 @@ func is_heal_type(type_name: String) -> bool:
 	return t == "cura" or t.begins_with("cura ") or t == "heal" or t.begins_with("heal ")
 
 
+func is_summon_type(type_name: String) -> bool:
+	## `invocação` and ASCII/alias forms used in jutsus_config.
+	var t := type_name.strip_edges().to_lower()
+	return (
+		t == "invocação"
+		or t == "invocacao"
+		or t.begins_with("invocação ")
+		or t.begins_with("invocacao ")
+		or t == "summon"
+		or t.begins_with("summon ")
+	)
+
+
 func is_orbital_type(type_name: String) -> bool:
 	## `orbital/impacto` and loose aliases.
 	var t := type_name.strip_edges().to_lower()
@@ -183,6 +196,7 @@ func is_mvp_jutsu_type(type_name: String) -> bool:
 		or is_line_type(type_name)
 		or is_barrier_type(type_name)
 		or is_heal_type(type_name)
+		or is_summon_type(type_name)
 		or is_orbital_type(type_name)
 		or is_random_target_type(type_name)
 	)

@@ -52,7 +52,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Type helpers must classify aura / área / projétil / linha / barreira / cura / orbital / alvo.
+	# Type helpers must classify aura / área / projétil / linha / barreira / cura / invocação / orbital / alvo.
 	if not config.is_aura_type("aura") or not config.is_aura_type("aura pulsante"):
 		push_error("spike_smoke: is_aura_type failed")
 		quit(1)
@@ -73,14 +73,16 @@ func _run() -> void:
 		push_error("spike_smoke: projétil grande helpers failed")
 		quit(1)
 		return
-		quit(1)
-		return
 	if not config.is_line_type("linha") or not config.is_line_type("line"):
 		push_error("spike_smoke: is_line_type failed")
 		quit(1)
 		return
 	if not config.is_barrier_type("barreira") or not config.is_heal_type("cura"):
 		push_error("spike_smoke: barreira/cura helpers failed")
+		quit(1)
+		return
+	if not config.is_summon_type("invocação") or not config.is_summon_type("invocacao"):
+		push_error("spike_smoke: is_summon_type failed")
 		quit(1)
 		return
 	if not config.is_orbital_type("orbital/impacto") or not config.is_random_target_type("alvo aleatório"):
@@ -93,6 +95,10 @@ func _run() -> void:
 		return
 	if not config.is_mvp_jutsu_type("barreira") or not config.is_mvp_jutsu_type("cura"):
 		push_error("spike_smoke: barreira/cura should be supported AutoCast types")
+		quit(1)
+		return
+	if not config.is_mvp_jutsu_type("invocação"):
+		push_error("spike_smoke: invocação should be a supported AutoCast type")
 		quit(1)
 		return
 	if not config.is_mvp_jutsu_type("orbital/impacto"):
@@ -164,6 +170,7 @@ func _run() -> void:
 	var saw_unlock_barreira := false
 	var saw_unlock_cura := false
 	var saw_unlock_rasengan := false
+	var saw_unlock_invocacao := false
 	for o in offers:
 		var oid := str(o.get("id", ""))
 		var okind := str(o.get("kind", ""))
@@ -194,7 +201,9 @@ func _run() -> void:
 			saw_unlock_cura = true
 		if oid == "rasengan" and okind == "unlock":
 			saw_unlock_rasengan = true
-	if not saw_unlock_shuriken or not saw_unlock_linha or not saw_unlock_housenka or not saw_unlock_suiryuudan or not saw_unlock_barreira or not saw_unlock_cura or not saw_unlock_rasengan:
+		if oid == "kage_bunshin" and okind == "unlock":
+			saw_unlock_invocacao = true
+	if not saw_unlock_shuriken or not saw_unlock_linha or not saw_unlock_housenka or not saw_unlock_suiryuudan or not saw_unlock_barreira or not saw_unlock_cura or not saw_unlock_rasengan or not saw_unlock_invocacao:
 		# With only 3 start jutsus, unlocks should be in the full pool; shuffle may omit from top-3.
 		# Force a deterministic unlock check separately.
 		var full_pool: Array = run_state.build_level_up_offers(99)
@@ -215,6 +224,8 @@ func _run() -> void:
 				saw_unlock_cura = true
 			if fid == "rasengan" and fkind == "unlock":
 				saw_unlock_rasengan = true
+			if fid == "kage_bunshin" and fkind == "unlock":
+				saw_unlock_invocacao = true
 		if not saw_unlock_shuriken:
 			push_error("spike_smoke: expected shuriken unlock offer in level-up pool")
 			quit(1)
@@ -243,6 +254,8 @@ func _run() -> void:
 			push_error("spike_smoke: expected rasengan (orbital) unlock offer in level-up pool")
 			quit(1)
 			return
+		if not saw_unlock_invocacao:
+			push_error("spike_smoke: expected kage_bunshin (invocação) unlock offer in level-up pool")
 			quit(1)
 			return
 	if run_state.apply_level_up_choice({"kind": "unlock", "id": "fuuton_kazekiri"}):
@@ -271,12 +284,40 @@ func _run() -> void:
 		push_error("spike_smoke: expected rasenshuriken evolution when requires met")
 		quit(1)
 		return
-	# tajuu_kage_bunshin is invocação — must NOT be MVP-eligible even if requires were met.
+	# tajuu needs kage_bunshin:9 — still unmet here, so must not appear yet.
 	for evo in evo_eligible:
 		if str(evo.get("id", "")) == "tajuu_kage_bunshin":
-			push_error("spike_smoke: tajuu_kage_bunshin (invocação) must not be MVP evolution offer")
+			push_error("spike_smoke: tajuu_kage_bunshin must not appear before kage_bunshin:9")
 			quit(1)
 			return
+	# Once invocação is runtime-ready, tajuu becomes a valid evolution when requires are met.
+	var kunai_level_before_tajuu := int(run_state.owned_jutsu_level("kunai_barrage"))
+	for i in run_state.active_jutsus.size():
+		var slot: Dictionary = run_state.active_jutsus[i]
+		if str(slot.get("id", "")) == "kunai_barrage":
+			slot["level"] = 9
+			run_state.active_jutsus[i] = slot
+			break
+	run_state.active_jutsus.append({"id": "kage_bunshin", "level": 9, "name": "Kage Bunshin no Jutsu"})
+	var saw_tajuu := false
+	for evo in run_state.eligible_evolution_offers():
+		if str(evo.get("id", "")) == "tajuu_kage_bunshin" and str(evo.get("kind", "")) == "evolution":
+			saw_tajuu = true
+	if not saw_tajuu:
+		push_error("spike_smoke: tajuu_kage_bunshin should be evolution offer when invocação runtime + requires met")
+		quit(1)
+		return
+	for i in range(run_state.active_jutsus.size() - 1, -1, -1):
+		if str(run_state.active_jutsus[i].get("id", "")) == "kage_bunshin":
+			run_state.active_jutsus.remove_at(i)
+			break
+	for i in run_state.active_jutsus.size():
+		var slot2: Dictionary = run_state.active_jutsus[i]
+		if str(slot2.get("id", "")) == "kunai_barrage":
+			slot2["level"] = maxi(kunai_level_before_tajuu, 1)
+			run_state.active_jutsus[i] = slot2
+			break
+	print("spike_smoke: tajuu evolution gate OK (invocação runtime)")
 	var evo_offers: Array = run_state.build_level_up_offers(3)
 	if evo_offers.is_empty() or str(evo_offers[0].get("kind", "")) != "evolution":
 		push_error("spike_smoke: expected evolution preferred in first offer slot")
@@ -1031,6 +1072,20 @@ func _run() -> void:
 		quit(1)
 		return
 
+	# Invocação: force-ready kage_bunshin (long CD) so cast is guaranteed in smoke.
+	var invoc_casts_before := int(auto_cast.cast_count("kage_bunshin"))
+	if auto_cast.has_method("force_ready"):
+		auto_cast.force_ready("kage_bunshin")
+	var invoc_wait := 0
+	while int(auto_cast.cast_count("kage_bunshin")) <= invoc_casts_before and invoc_wait < 120:
+		_auto_resolve_level_up(run, run_state)
+		await process_frame
+		invoc_wait += 1
+	if int(auto_cast.cast_count("kage_bunshin")) <= invoc_casts_before:
+		push_error("spike_smoke: expected kage_bunshin cast after timer reset")
+		quit(1)
+		return
+
 	# Fast waves for progression smoke — headless frame deltas vary.
 	if wave.has_method("set_wave_duration"):
 		wave.set_wave_duration(0.2)
@@ -1090,7 +1145,8 @@ func _run() -> void:
 	var multi_casts := int(auto_cast.cast_count("katon_housenka"))
 	var large_casts := int(auto_cast.cast_count("suiton_suiryuudan"))
 	var orbital_casts := int(auto_cast.cast_count("rasengan"))
-	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d barreira:%d cura:%d multi:%d grande:%d orbital:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
+	var summon_casts := int(auto_cast.cast_count("kage_bunshin"))
+	print("spike_smoke: OK phase=%s wave=%d enemies_alive=%d frames=%d jutsus=%s level=%d hp=%.1f casts={proj:%d aura:%d area:%d linha:%d barreira:%d cura:%d multi:%d grande:%d orbital:%d invocação:%d} special_acts=%d enemy_atk={tel:%d resolved:%d hit:%d dodge:%d skip:%d phase_sw:%d exotic:%d extras:%d haz:%d/%d}" % [
 		run_state.current_phase_id,
 		run_state.current_wave,
 		alive,
@@ -1107,6 +1163,7 @@ func _run() -> void:
 		multi_casts,
 		large_casts,
 		orbital_casts,
+		summon_casts,
 		int(special.activations),
 		int(enemy_attacks.telegraphs_started),
 		int(enemy_attacks.attacks_resolved),
@@ -1178,6 +1235,8 @@ func _run() -> void:
 		push_error("spike_smoke: expected orbital casts (rasengan)")
 		quit(1)
 		return
+	if summon_casts <= 0:
+		push_error("spike_smoke: expected invocação casts (kage_bunshin)")
 		quit(1)
 		return
 	if int(auto_cast.cast_count("fuuton_kazekiri")) > 0:

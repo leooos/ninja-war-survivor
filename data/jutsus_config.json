@@ -999,7 +999,7 @@
       ],
       "damage_gain_total_lv1_to_lv9": 32,
       "damage_at_lv9": 52,
-      "note": "Evolution result; type invocação — not MVP-offerable until runtime expands."
+      "note": "Evolution result; invocação runtime ready — unlock via evolution only (not MVP_SUPPORTED pool)."
     }
   ],
   "evolutions": [
