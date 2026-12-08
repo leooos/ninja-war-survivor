@@ -2,6 +2,8 @@ extends Node2D
 ## Pooled linger zone for enemy trap / arena_shrink. Owned by EnemyAttacks.
 ## Cool cyan trap vs forest arena ring — both with dark rim for mobile contrast.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 enum Kind { TRAP, ARENA_RING }
 
 var active: bool = false
@@ -17,6 +19,7 @@ var outer_radius: float = 280.0
 var _tick_timer: float = 0.0
 var _initial_life: float = 1.0
 var _body: Polygon2D
+var _inner: Line2D
 var _rim: Line2D
 var _edge: Line2D
 var _safe_outline: Line2D
@@ -25,21 +28,26 @@ var _safe_outline: Line2D
 func _ready() -> void:
 	_body = Polygon2D.new()
 	# Cool hazard cyan — readable against amber telegraphs.
-	_body.color = Color(0.12, 0.55, 0.98, 0.48)
+	_body.color = PlaceholderLook.HAZARD_TRAP_FILL
 	add_child(_body)
+	_inner = Line2D.new()
+	_inner.width = 2.0
+	_inner.default_color = Color(0.75, 0.95, 1.0, 0.7)
+	_inner.closed = true
+	add_child(_inner)
 	_rim = Line2D.new()
-	_rim.width = 5.0
-	_rim.default_color = Color(0.02, 0.06, 0.12, 0.8)
+	_rim.width = 5.2
+	_rim.default_color = Color(0.02, 0.06, 0.12, 0.85)
 	_rim.closed = true
 	add_child(_rim)
 	_edge = Line2D.new()
-	_edge.width = 3.0
-	_edge.default_color = Color(0.55, 0.9, 1.0, 0.95)
+	_edge.width = 3.2
+	_edge.default_color = PlaceholderLook.HAZARD_TRAP_EDGE
 	_edge.closed = true
 	add_child(_edge)
 	_safe_outline = Line2D.new()
-	_safe_outline.width = 4.0
-	_safe_outline.default_color = Color(0.65, 1.0, 0.45, 1.0)
+	_safe_outline.width = 4.2
+	_safe_outline.default_color = PlaceholderLook.HAZARD_SAFE_EDGE
 	_safe_outline.closed = true
 	_safe_outline.visible = false
 	add_child(_safe_outline)
@@ -70,8 +78,11 @@ func activate_trap(
 	_body.polygon = poly
 	_rim.points = poly
 	_edge.points = poly
-	_body.color = Color(0.1, 0.5, 1.0, 0.52)
-	_edge.default_color = Color(0.55, 0.92, 1.0, 0.98)
+	_inner.points = _circle_poly(trap_radius * 0.55)
+	_inner.visible = true
+	_inner.default_color = Color(0.75, 0.95, 1.0, 0.75)
+	_body.color = PlaceholderLook.HAZARD_TRAP_FILL
+	_edge.default_color = PlaceholderLook.HAZARD_TRAP_EDGE
 	_rim.default_color = Color(0.02, 0.08, 0.18, 0.85)
 	_safe_outline.visible = false
 	active = true
@@ -102,11 +113,14 @@ func activate_arena_ring(
 	_body.polygon = outer
 	_rim.points = outer
 	_edge.points = outer
-	_body.color = Color(0.18, 0.42, 0.1, 0.5)
-	_edge.default_color = Color(0.45, 0.85, 0.25, 0.7)
+	_inner.points = _circle_poly((safe_radius + outer_radius) * 0.5)
+	_inner.visible = true
+	_inner.default_color = Color(0.35, 0.7, 0.2, 0.45)
+	_body.color = PlaceholderLook.HAZARD_FOREST_FILL
+	_edge.default_color = PlaceholderLook.HAZARD_FOREST_EDGE
 	_rim.default_color = Color(0.04, 0.1, 0.02, 0.8)
 	_safe_outline.points = _circle_poly(safe_radius)
-	_safe_outline.default_color = Color(0.78, 1.0, 0.5, 1.0)
+	_safe_outline.default_color = PlaceholderLook.HAZARD_SAFE_EDGE
 	_safe_outline.visible = true
 	active = true
 	visible = true
@@ -130,14 +144,18 @@ func tick(delta: float) -> bool:
 	var fade := clampf(lifetime / _initial_life, 0.25, 1.0)
 	var pulse := 0.85 + 0.15 * absf(sin(Time.get_ticks_msec() * 0.008))
 	if kind == Kind.TRAP:
-		_body.color = Color(0.1, 0.5, 1.0, (0.3 + 0.32 * fade) * pulse)
+		_body.color = PlaceholderLook.hazard_trap_fill(fade, pulse)
 		_edge.default_color.a = (0.7 + 0.28 * fade) * pulse
 		_rim.default_color.a = 0.55 + 0.3 * fade
+		if _inner:
+			_inner.default_color.a = (0.45 + 0.35 * fade) * pulse
 	else:
-		_body.color = Color(0.18, 0.42, 0.1, 0.28 + 0.32 * fade)
+		_body.color = PlaceholderLook.hazard_forest_fill(fade)
 		_edge.default_color.a = 0.45 + 0.3 * fade
 		_safe_outline.default_color.a = (0.65 + 0.35 * fade) * pulse
 		_rim.default_color.a = 0.5 + 0.3 * fade
+		if _inner:
+			_inner.default_color.a = 0.25 + 0.3 * fade
 	return true
 
 

@@ -1,6 +1,8 @@
 extends Node2D
 ## Pooled temporary ally (invocação). Thin entity; AutoCast owns hit logic.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 var active: bool = false
 var damage: float = 0.0
 var hit_radius: float = 18.0
@@ -14,6 +16,7 @@ var _tick_timer: float = 0.0
 var _initial_life: float = 4.0
 var _body: Polygon2D
 var _visor: Polygon2D
+var _outline: Line2D
 var _tint: Color = Color(0.55, 0.72, 0.95, 0.72)
 var _scale_mul: float = 1.0
 
@@ -21,6 +24,11 @@ var _scale_mul: float = 1.0
 func _ready() -> void:
 	_body = Polygon2D.new()
 	add_child(_body)
+	_outline = Line2D.new()
+	_outline.width = 1.8
+	_outline.closed = true
+	_outline.default_color = Color(0.08, 0.15, 0.28, 0.7)
+	add_child(_outline)
 	_visor = Polygon2D.new()
 	add_child(_visor)
 	_rebuild_visual()
@@ -79,6 +87,8 @@ func tick(delta: float, toward: Vector2) -> bool:
 	var fade := clampf(lifetime / _initial_life, 0.25, 1.0)
 	_body.color = Color(_tint.r, _tint.g, _tint.b, 0.25 + 0.5 * fade)
 	_visor.color = Color(0.95, 0.98, 1.0, 0.35 + 0.5 * fade)
+	if _outline:
+		_outline.default_color.a = 0.35 + 0.4 * fade
 	return true
 
 
@@ -103,20 +113,11 @@ func clear_hits() -> void:
 
 func _rebuild_visual() -> void:
 	var r := 11.0 * _scale_mul
-	# Soft silhouette — translucent ally, not a full player clone.
-	_body.polygon = PackedVector2Array([
-		Vector2(0.0, -r * 1.25),
-		Vector2(r * 0.55, -r * 0.55),
-		Vector2(r * 0.7, r * 0.45),
-		Vector2(0.0, r * 0.95),
-		Vector2(-r * 0.7, r * 0.45),
-		Vector2(-r * 0.55, -r * 0.55),
-	])
+	# Soft player-like silhouette — translucent ally, not a full player clone.
+	_body.polygon = PlaceholderLook.player_silhouette(r)
 	_body.color = _tint
-	_visor.polygon = PackedVector2Array([
-		Vector2(-r * 0.28, -r * 0.7),
-		Vector2(r * 0.28, -r * 0.7),
-		Vector2(r * 0.2, -r * 0.42),
-		Vector2(-r * 0.2, -r * 0.42),
-	])
+	if _outline:
+		_outline.points = PlaceholderLook.player_silhouette(r)
+		_outline.default_color = Color(_tint.r * 0.2, _tint.g * 0.25, _tint.b * 0.35, 0.75)
+	_visor.polygon = PlaceholderLook.player_visor(r)
 	_visor.color = Color(0.95, 0.98, 1.0, 0.85)

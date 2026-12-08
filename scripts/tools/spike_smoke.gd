@@ -594,11 +594,15 @@ func _run() -> void:
 		push_error("spike_smoke: AudioBus missing under Systems")
 		quit(1)
 		return
-	for sfx_id in ["dash", "hit", "level_up", "special"]:
+	for sfx_id in ["dash", "hit", "hit_enemy", "cast", "summon", "death", "pickup", "level_up", "special"]:
 		if not audio_bus.has_method("has_stream") or not audio_bus.has_stream(sfx_id):
 			push_error("spike_smoke: AudioBus missing stream %s" % sfx_id)
 			quit(1)
 			return
+	if audio_bus.get_node_or_null("AmbientDrone") == null:
+		push_error("spike_smoke: AudioBus ambient drone missing")
+		quit(1)
+		return
 	var dash_plays_before := int(audio_bus.plays.get("dash", 0))
 	player_vc.set("_dash_cooldown_left", 0.0)
 	player_vc.set("_dash_time_left", 0.0)
@@ -609,6 +613,26 @@ func _run() -> void:
 		push_error("spike_smoke: dash should play placeholder SFX via AudioBus")
 		quit(1)
 		return
+	var cast_before := int(audio_bus.plays.get("cast", 0))
+	if audio_bus.has_method("play_cast"):
+		audio_bus.play_cast()
+	var summon_before := int(audio_bus.plays.get("summon", 0))
+	if audio_bus.has_method("play_summon"):
+		audio_bus.play_summon()
+	var death_before := int(audio_bus.plays.get("death", 0))
+	if audio_bus.has_method("play_death"):
+		audio_bus.play_death()
+	var hit_enemy_before := int(audio_bus.plays.get("hit_enemy", 0))
+	if audio_bus.has_method("play_hit_enemy"):
+		audio_bus.play_hit_enemy(true)
+	await process_frame
+	if int(audio_bus.plays.get("cast", 0)) <= cast_before \
+			or int(audio_bus.plays.get("summon", 0)) <= summon_before \
+			or int(audio_bus.plays.get("death", 0)) <= death_before \
+			or int(audio_bus.plays.get("hit_enemy", 0)) <= hit_enemy_before:
+		push_error("spike_smoke: expanded placeholder SFX (cast/summon/death/hit_enemy) did not play")
+		quit(1)
+		return
 	# Clear dash i-frames so later telegraph/hit smokes are not blocked.
 	player_vc.set("_dash_time_left", 0.0)
 	player_vc.set("_iframe_flash", 0.0)
@@ -617,6 +641,10 @@ func _run() -> void:
 	player_vc.velocity = Vector2.ZERO
 	if player_vc.get_node_or_null("Body") == null or player_vc.get_node_or_null("Visor") == null:
 		push_error("spike_smoke: player placeholder silhouette nodes missing")
+		quit(1)
+		return
+	if player_vc.get_node_or_null("Sash") == null or player_vc.get_node_or_null("Outline") == null:
+		push_error("spike_smoke: player sash/outline placeholder layers missing")
 		quit(1)
 		return
 	var arena: Node = run.get_node_or_null("World/Arena")

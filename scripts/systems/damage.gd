@@ -12,6 +12,7 @@ const XP_PER_KILL := 1.25
 
 var player: Node2D
 var swarm: Node
+var audio_bus: Node
 var _xp_to_next: float = XP_PER_LEVEL_BASE
 var _xp_per_kill: float = XP_PER_KILL
 var _xp_level_base: float = XP_PER_LEVEL_BASE
@@ -23,6 +24,10 @@ func setup(p_player: Node2D, p_swarm: Node) -> void:
 	swarm = p_swarm
 	_apply_progression_config()
 	_xp_to_next = _xp_needed_for(RunState.level)
+
+
+func set_audio_bus(bus: Node) -> void:
+	audio_bus = bus
 
 
 func _apply_progression_config() -> void:
@@ -49,6 +54,8 @@ func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -
 	if enemy == null or not enemy.alive:
 		return false
 	var killed: bool = enemy.take_damage(amount)
+	if audio_bus and audio_bus.has_method("play_hit_enemy"):
+		audio_bus.play_hit_enemy(killed)
 	if killed:
 		var drop_pos: Vector2 = enemy.global_position if from_pos == Vector2.ZERO else enemy.global_position
 		swarm.notify_enemy_killed(enemy)
@@ -59,6 +66,8 @@ func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -
 func on_chakra_collected(amount: float) -> void:
 	RunState.chakra_xp += amount
 	RunState.special_charge = minf(1.0, RunState.special_charge + amount * 0.02)
+	if audio_bus and audio_bus.has_method("play_pickup"):
+		audio_bus.play_pickup()
 	chakra_gained.emit(RunState.chakra_xp, RunState.level)
 	while RunState.chakra_xp >= _xp_to_next:
 		RunState.chakra_xp -= _xp_to_next

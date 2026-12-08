@@ -2,6 +2,8 @@ extends Node2D
 ## Pooled telegraph / hit flash for enemy pattern attacks. Owned by EnemyAttacks.
 ## High-contrast amber warning (safe-island green for arena_shrink) vs cool hazards.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 enum Pattern {
 	MELEE, CIRCLE, CONE, ARC, LINE, FAN, PULL, METEOR, ARENA_HALF, TELEPORT,
 	TRAP, ARENA_SHRINK, CLONE_SHADOW,
@@ -16,6 +18,7 @@ var aim: Vector2 = Vector2.RIGHT
 var telegraphing: bool = true
 var _life: float = 0.0
 var _body: Polygon2D
+var _hatch: Line2D
 var _outline: Line2D
 var _rim: Line2D
 
@@ -23,17 +26,23 @@ var _rim: Line2D
 func _ready() -> void:
 	_body = Polygon2D.new()
 	# Warning amber fill — distinct from cool trap hazards and red hit flash.
-	_body.color = Color(1.0, 0.62, 0.08, 0.36)
+	_body.color = PlaceholderLook.TELEGRAPH_FILL
 	add_child(_body)
+	# Direction / density hatch so shapes read even when fill alpha is low.
+	_hatch = Line2D.new()
+	_hatch.width = 2.0
+	_hatch.default_color = Color(1.0, 0.85, 0.25, 0.55)
+	_hatch.closed = false
+	add_child(_hatch)
 	# Dark rim behind the bright outline so shapes read on bright arena patches.
 	_rim = Line2D.new()
-	_rim.width = 5.5
-	_rim.default_color = Color(0.05, 0.04, 0.02, 0.75)
+	_rim.width = 5.8
+	_rim.default_color = PlaceholderLook.TELEGRAPH_RIM
 	_rim.closed = true
 	add_child(_rim)
 	_outline = Line2D.new()
-	_outline.width = 3.2
-	_outline.default_color = Color(1.0, 0.92, 0.4, 1.0)
+	_outline.width = 3.4
+	_outline.default_color = PlaceholderLook.TELEGRAPH_EDGE
 	_outline.closed = true
 	add_child(_outline)
 	visible = false
@@ -92,6 +101,8 @@ func tick(delta: float, pulse: float = 1.0) -> bool:
 	_body.color.a = 0.55 * fade
 	_outline.default_color.a = 1.0 * fade
 	_rim.default_color.a = 0.7 * fade
+	if _hatch:
+		_hatch.default_color.a = 0.65 * fade
 	return true
 
 
@@ -105,21 +116,28 @@ func deactivate() -> void:
 func _apply_telegraph_colors(pulse: float) -> void:
 	# arena_shrink telegraph marks the SAFE core — lime, not amber danger.
 	if pattern == Pattern.ARENA_SHRINK:
-		var a_safe := 0.18 + 0.22 * pulse
-		_body.color = Color(0.35, 0.95, 0.45, a_safe)
-		_outline.default_color = Color(0.75, 1.0, 0.55, 0.7 + 0.3 * pulse)
+		_body.color = PlaceholderLook.telegraph_fill(pulse, true)
+		_outline.default_color = PlaceholderLook.TELEGRAPH_SAFE_EDGE
+		_outline.default_color.a = 0.7 + 0.3 * pulse
 		_rim.default_color = Color(0.02, 0.12, 0.04, 0.55 + 0.25 * pulse)
+		if _hatch:
+			_hatch.default_color = Color(0.7, 1.0, 0.55, 0.35 + 0.4 * pulse)
 		return
-	var a := 0.28 + 0.32 * pulse
-	_body.color = Color(1.0, 0.52, 0.04, a)
-	_outline.default_color = Color(1.0, 0.94, 0.35, 0.75 + 0.25 * pulse)
-	_rim.default_color = Color(0.08, 0.04, 0.0, 0.55 + 0.3 * pulse)
+	_body.color = PlaceholderLook.telegraph_fill(pulse, false)
+	_outline.default_color = PlaceholderLook.TELEGRAPH_EDGE
+	_outline.default_color.a = 0.75 + 0.25 * pulse
+	_rim.default_color = PlaceholderLook.TELEGRAPH_RIM
+	_rim.default_color.a = 0.55 + 0.3 * pulse
+	if _hatch:
+		_hatch.default_color = Color(1.0, 0.82, 0.2, 0.4 + 0.45 * pulse)
 
 
 func _apply_hit_colors() -> void:
-	_body.color = Color(0.98, 0.12, 0.1, 0.62)
+	_body.color = PlaceholderLook.HIT_FLASH_FILL
 	_outline.default_color = Color(1.0, 0.55, 0.35, 1.0)
 	_rim.default_color = Color(0.2, 0.0, 0.0, 0.85)
+	if _hatch:
+		_hatch.default_color = Color(1.0, 0.4, 0.2, 0.85)
 
 
 func _rebuild() -> void:
@@ -143,6 +161,33 @@ func _rebuild() -> void:
 	_body.polygon = poly
 	_outline.points = poly
 	_rim.points = poly
+	_rebuild_hatch()
+
+
+func _rebuild_hatch() -> void:
+	if _hatch == null:
+		return
+	# Aim chevron / cross so directed patterns telegraph facing at a glance.
+	var pts := PackedVector2Array()
+	match pattern:
+		Pattern.CONE, Pattern.ARC, Pattern.FAN, Pattern.LINE, Pattern.ARENA_HALF, Pattern.PULL:
+			var dir := aim.normalized()
+			var reach := length if pattern == Pattern.CONE or pattern == Pattern.LINE or pattern == Pattern.ARENA_HALF else radius
+			var tip := dir * (reach * 0.82)
+			var side := Vector2(-dir.y, dir.x) * maxf(reach * 0.18, 10.0)
+			pts = PackedVector2Array([tip - dir * reach * 0.28 - side, tip, tip - dir * reach * 0.28 + side])
+		Pattern.MELEE, Pattern.CIRCLE, Pattern.METEOR, Pattern.TRAP, Pattern.TELEPORT, Pattern.CLONE_SHADOW, Pattern.ARENA_SHRINK:
+			var r := radius * 0.42
+			pts = PackedVector2Array([
+				Vector2(0.0, -r),
+				Vector2(r, 0.0),
+				Vector2(0.0, r),
+				Vector2(-r, 0.0),
+				Vector2(0.0, -r),
+			])
+		_:
+			pts = PackedVector2Array([Vector2.ZERO, aim.normalized() * radius * 0.6])
+	_hatch.points = pts
 
 
 func _circle_poly(r: float) -> PackedVector2Array:
