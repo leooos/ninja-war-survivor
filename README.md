@@ -66,6 +66,12 @@ Touch overlay show/hide: visible when `DisplayServer.is_touchscreen_available()`
 
 ## Play in the browser (Leonardo)
 
+**Live (GitHub Pages):** [https://leooos.github.io/ninja-war-survivor/](https://leooos.github.io/ninja-war-survivor/)
+
+Every green push to `main` (and manual **workflow_dispatch**) exports HTML5 and deploys that folder via Actions → Pages. `build/` / `*.pck` stay gitignored — only the CI Pages artifact is published. Web preset uses **no threads** (`variant/thread_support=false`), so COOP/COEP headers are not required.
+
+If the URL 404s, enable Pages once: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
 ### A) From a PR / CI artifact (no local Godot)
 
 1. Open the PR (or the latest green Actions run on `main`).
@@ -119,9 +125,11 @@ godot --headless --path . -s res://scripts/tools/spike_smoke.gd
 | Script | `scripts/tools/export_web.sh` (`INSTALL_GODOT=1` for CI/local bootstrap) |
 | Smoke | `scripts/tools/smoke_web_export.sh` checks `index.html` + `.wasm` / `.js` / `.pck`; `SMOKE_HTTP=1` also GETs the page |
 | CI | Job **Export web (HTML5)** downloads Godot 4.3 + templates, exports, smokes, uploads artifact `ninja-war-survivor-web` |
+| Host | Job **Deploy GitHub Pages** (main / workflow_dispatch only) → [leooos.github.io/ninja-war-survivor](https://leooos.github.io/ninja-war-survivor/) |
+| Threads | `variant/thread_support=false` — works on plain static hosting without COOP/COEP |
 | Renderer | `gl_compatibility` + VRAM compression flags for desktop/mobile browsers |
 
-`build/` and `.tools/` are gitignored; the playable pack is the CI artifact (or your local `build/web`).
+`build/` and `.tools/` are gitignored; the playable pack is the CI artifact / Pages deploy output (or your local `build/web`).
 
 Godot is **not** required to be preinstalled: `INSTALL_GODOT=1` fetches the official 4.3 linux binary and export templates.
 
@@ -179,3 +187,4 @@ MVP playable pool: enemies/phases with `mvp_playable: true` (avoid ⚠️ conten
 | Validate data JSON | Requires versioned `data/*.json` + gameplay / Web+Android export script paths |
 | Export web (HTML5) | Installs Godot 4.3 if needed → export → smoke `index.html` → upload **`ninja-war-survivor-web`** artifact |
 | Export Android (debug APK smoke) | OpenJDK 17 + Godot 4.3 templates + minimal Android SDK → debug APK → ZIP/APK smoke → upload **`ninja-war-survivor-android-debug`** |
+| Deploy GitHub Pages | On `main` push / `workflow_dispatch` only: download web artifact → `upload-pages-artifact` → `deploy-pages` |
