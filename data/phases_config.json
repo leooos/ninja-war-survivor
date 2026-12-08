@@ -1,6 +1,15 @@
 {
-  "version": "0.1-esboco",
-  "notes": "Esboço mínimo alinhado ao roteiro v0.1. Pools só com enemies mvp_playable. Sem Guardião do Sonho / Casulo Desperto / elites ⚠️ da Fase 1.",
+  "version": "0.2-balance",
+  "notes": "Balance pass 0.2: spawn pressure / wave length data-driven so early Campo breathes before elite/boss. Pools só com enemies mvp_playable. Sem Guardião do Sonho / Casulo Desperto / elites ⚠️ da Fase 1.",
+  "spawn": {
+    "target_alive_base": 48,
+    "target_alive_per_wave": 5,
+    "spawn_burst": 5,
+    "spawn_interval": 0.55,
+    "wave_duration_sec": 20.0,
+    "boss_fodder_cap": 28,
+    "notes": "Was hard-coded base 80 / +8 / burst 6 / 0.5s / 18s / cap 40. Softer early swarm; still ramps to Madara."
+  },
   "phases": [
     {
       "id": "campo_batalha",

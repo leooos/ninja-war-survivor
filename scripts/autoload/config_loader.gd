@@ -5,9 +5,9 @@ const JUTSUS_PATH := "res://data/jutsus_config.json"
 const ENEMIES_PATH := "res://data/enemies_config.json"
 const PHASES_PATH := "res://data/phases_config.json"
 
-const SUPPORTED_JUTSUS_VERSION := "0.1-sugestao"
-const SUPPORTED_ENEMIES_VERSION := "0.1-esboco"
-const SUPPORTED_PHASES_VERSION := "0.1-esboco"
+const SUPPORTED_JUTSUS_VERSION := "0.2-balance"
+const SUPPORTED_ENEMIES_VERSION := "0.2-balance"
+const SUPPORTED_PHASES_VERSION := "0.2-balance"
 
 var jutsus: Dictionary = {}
 var enemies: Dictionary = {}

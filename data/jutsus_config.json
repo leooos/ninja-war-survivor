@@ -1,6 +1,6 @@
 {
-  "version": "0.1-sugestao",
-  "notes": "Valores iniciais para teste, não balanceamento final. Dano por acerto; cooldown em segundos; todos os jutsus disparam sozinhos.",
+  "version": "0.2-balance",
+  "notes": "Balance pass 0.2: start loadout + Shinkuuha + dash/XP curve more readable for early level-ups; dano por acerto; cooldown em segundos; todos os jutsus disparam sozinhos.",
   "max_level": 9,
   "jutsus": [
     {
@@ -14,52 +14,52 @@
       "levels": [
         {
           "level": 1,
-          "damage": 8,
-          "cooldown": 1.2
-        },
-        {
-          "level": 2,
-          "damage": 11,
-          "cooldown": 1.15
-        },
-        {
-          "level": 3,
-          "damage": 14,
-          "cooldown": 1.1
-        },
-        {
-          "level": 4,
-          "damage": 17,
+          "damage": 10,
           "cooldown": 1.05
         },
         {
+          "level": 2,
+          "damage": 13,
+          "cooldown": 1.01
+        },
+        {
+          "level": 3,
+          "damage": 16,
+          "cooldown": 0.96
+        },
+        {
+          "level": 4,
+          "damage": 19,
+          "cooldown": 0.92
+        },
+        {
           "level": 5,
-          "damage": 20,
-          "cooldown": 1.0
+          "damage": 22,
+          "cooldown": 0.88
         },
         {
           "level": 6,
-          "damage": 23,
-          "cooldown": 0.95
+          "damage": 25,
+          "cooldown": 0.83
         },
         {
           "level": 7,
-          "damage": 26,
-          "cooldown": 0.9
+          "damage": 28,
+          "cooldown": 0.79
         },
         {
           "level": 8,
-          "damage": 29,
-          "cooldown": 0.85
+          "damage": 31,
+          "cooldown": 0.74
         },
         {
           "level": 9,
-          "damage": 32,
-          "cooldown": 0.8
+          "damage": 34,
+          "cooldown": 0.7
         }
       ],
       "damage_gain_total_lv1_to_lv9": 24,
-      "damage_at_lv9": 32
+      "damage_at_lv9": 34
     },
     {
       "id": "shuriken_kage_bunshin",
@@ -130,52 +130,52 @@
       "levels": [
         {
           "level": 1,
-          "damage": 30,
-          "cooldown": 4.0
+          "damage": 34,
+          "cooldown": 3.6
         },
         {
           "level": 2,
-          "damage": 38,
-          "cooldown": 3.85
+          "damage": 42,
+          "cooldown": 3.48
         },
         {
           "level": 3,
-          "damage": 46,
-          "cooldown": 3.7
+          "damage": 50,
+          "cooldown": 3.35
         },
         {
           "level": 4,
-          "damage": 54,
-          "cooldown": 3.55
+          "damage": 59,
+          "cooldown": 3.23
         },
         {
           "level": 5,
-          "damage": 62,
-          "cooldown": 3.4
-        },
-        {
-          "level": 6,
-          "damage": 70,
-          "cooldown": 3.25
-        },
-        {
-          "level": 7,
-          "damage": 78,
+          "damage": 67,
           "cooldown": 3.1
         },
         {
+          "level": 6,
+          "damage": 75,
+          "cooldown": 2.98
+        },
+        {
+          "level": 7,
+          "damage": 84,
+          "cooldown": 2.85
+        },
+        {
           "level": 8,
-          "damage": 86,
-          "cooldown": 2.95
+          "damage": 92,
+          "cooldown": 2.73
         },
         {
           "level": 9,
-          "damage": 94,
-          "cooldown": 2.8
+          "damage": 100,
+          "cooldown": 2.6
         }
       ],
-      "damage_gain_total_lv1_to_lv9": 64,
-      "damage_at_lv9": 94
+      "damage_gain_total_lv1_to_lv9": 66,
+      "damage_at_lv9": 100
     },
     {
       "id": "katon_housenka",
@@ -246,52 +246,52 @@
       "levels": [
         {
           "level": 1,
-          "damage": 22,
-          "cooldown": 3.5
+          "damage": 26,
+          "cooldown": 3.1
         },
         {
           "level": 2,
-          "damage": 28,
-          "cooldown": 3.36
+          "damage": 32,
+          "cooldown": 2.99
         },
         {
           "level": 3,
-          "damage": 34,
-          "cooldown": 3.23
+          "damage": 39,
+          "cooldown": 2.88
         },
         {
           "level": 4,
-          "damage": 40,
-          "cooldown": 3.09
+          "damage": 46,
+          "cooldown": 2.76
         },
         {
           "level": 5,
-          "damage": 46,
-          "cooldown": 2.95
+          "damage": 52,
+          "cooldown": 2.65
         },
         {
           "level": 6,
-          "damage": 52,
-          "cooldown": 2.81
-        },
-        {
-          "level": 7,
           "damage": 58,
-          "cooldown": 2.67
-        },
-        {
-          "level": 8,
-          "damage": 64,
           "cooldown": 2.54
         },
         {
+          "level": 7,
+          "damage": 65,
+          "cooldown": 2.43
+        },
+        {
+          "level": 8,
+          "damage": 72,
+          "cooldown": 2.31
+        },
+        {
           "level": 9,
-          "damage": 70,
-          "cooldown": 2.4
+          "damage": 78,
+          "cooldown": 2.2
         }
       ],
-      "damage_gain_total_lv1_to_lv9": 48,
-      "damage_at_lv9": 70
+      "damage_gain_total_lv1_to_lv9": 52,
+      "damage_at_lv9": 78
     },
     {
       "id": "fuuton_kazekiri",
@@ -362,52 +362,52 @@
       "levels": [
         {
           "level": 1,
-          "damage": 25,
-          "cooldown": 5.0
+          "damage": 28,
+          "cooldown": 4.4
         },
         {
           "level": 2,
-          "damage": 32,
-          "cooldown": 4.81
-        },
-        {
-          "level": 3,
-          "damage": 39,
-          "cooldown": 4.62
-        },
-        {
-          "level": 4,
-          "damage": 46,
-          "cooldown": 4.44
-        },
-        {
-          "level": 5,
-          "damage": 53,
+          "damage": 36,
           "cooldown": 4.25
         },
         {
+          "level": 3,
+          "damage": 43,
+          "cooldown": 4.1
+        },
+        {
+          "level": 4,
+          "damage": 50,
+          "cooldown": 3.95
+        },
+        {
+          "level": 5,
+          "damage": 58,
+          "cooldown": 3.8
+        },
+        {
           "level": 6,
-          "damage": 60,
-          "cooldown": 4.06
+          "damage": 66,
+          "cooldown": 3.65
         },
         {
           "level": 7,
-          "damage": 67,
-          "cooldown": 3.88
+          "damage": 73,
+          "cooldown": 3.5
         },
         {
           "level": 8,
-          "damage": 74,
-          "cooldown": 3.69
+          "damage": 80,
+          "cooldown": 3.35
         },
         {
           "level": 9,
-          "damage": 81,
-          "cooldown": 3.5
+          "damage": 88,
+          "cooldown": 3.2
         }
       ],
-      "damage_gain_total_lv1_to_lv9": 56,
-      "damage_at_lv9": 81
+      "damage_gain_total_lv1_to_lv9": 60,
+      "damage_at_lv9": 88
     },
     {
       "id": "raiton_kirin_mini",
@@ -1047,7 +1047,13 @@
   "dash": {
     "id": "shunshin",
     "name": "Shunshin no Jutsu",
-    "cooldown": 1.5,
+    "cooldown": 1.25,
     "invulnerable": true
+  },
+  "progression": {
+    "xp_per_kill": 1.25,
+    "xp_per_level_base": 10.0,
+    "xp_per_level_growth": 3.5,
+    "notes": "Was hard-coded kill=1 / base=12 / growth=4. First level ~8 kills; curve stays gentle."
   }
 }
