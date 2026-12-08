@@ -24,6 +24,9 @@ var _dash_cooldown: float = 1.5
 var _dash_gives_iframe: bool = true
 var _body: Polygon2D
 var _visor: Polygon2D
+var _sash: Polygon2D
+var _outline: Line2D
+var _shadow: Polygon2D
 var _iframe_flash: float = 0.0
 var _slow_left: float = 0.0
 var _slow_mult: float = 1.0
@@ -37,11 +40,30 @@ func setup_from_config() -> void:
 
 func _ready() -> void:
 	setup_from_config()
+	_shadow = Polygon2D.new()
+	_shadow.name = "Shadow"
+	_shadow.polygon = PlaceholderLook.shadow_disc(RADIUS)
+	_shadow.color = PlaceholderLook.SHADOW_COLOR
+	_shadow.z_index = -2
+	add_child(_shadow)
 	_body = Polygon2D.new()
 	_body.name = "Body"
 	_body.polygon = PlaceholderLook.player_silhouette(RADIUS)
 	_body.color = PlaceholderLook.PLAYER_COLOR
 	add_child(_body)
+	_outline = Line2D.new()
+	_outline.name = "Outline"
+	_outline.width = 2.4
+	_outline.default_color = PlaceholderLook.PLAYER_OUTLINE
+	_outline.closed = true
+	_outline.points = PlaceholderLook.player_silhouette(RADIUS)
+	_outline.z_index = -1
+	add_child(_outline)
+	_sash = Polygon2D.new()
+	_sash.name = "Sash"
+	_sash.polygon = PlaceholderLook.player_sash(RADIUS)
+	_sash.color = PlaceholderLook.PLAYER_SASH
+	add_child(_sash)
 	_visor = Polygon2D.new()
 	_visor.name = "Visor"
 	_visor.polygon = PlaceholderLook.player_visor(RADIUS)
@@ -181,6 +203,10 @@ func dash_cooldown_ratio() -> float:
 func _sync_facing_visual() -> void:
 	var ang := facing.angle() + PI * 0.5
 	_body.rotation = ang
+	if _outline:
+		_outline.rotation = ang
+	if _sash:
+		_sash.rotation = ang
 	if _visor:
 		_visor.rotation = ang
 

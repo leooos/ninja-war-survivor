@@ -1,6 +1,8 @@
 extends Node2D
 ## Chakra XP pickup. Attracts when near player; Swarm/Damage recycle via pool.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 const RADIUS := 5.0
 const MAGNET_RADIUS := 90.0
 const PICKUP_RADIUS := 18.0
@@ -9,18 +11,19 @@ const MAGNET_SPEED := 280.0
 var active: bool = false
 var xp_value: float = 1.0
 var _body: Polygon2D
+var _core: Polygon2D
+var _spin: float = 0.0
 
 
 func _ready() -> void:
 	_body = Polygon2D.new()
-	_body.polygon = PackedVector2Array([
-		Vector2(0, -RADIUS),
-		Vector2(RADIUS * 0.7, 0),
-		Vector2(0, RADIUS),
-		Vector2(-RADIUS * 0.7, 0),
-	])
-	_body.color = Color(0.35, 0.85, 1.0, 1.0)
+	_body.polygon = PlaceholderLook.chakra_pickup(RADIUS)
+	_body.color = PlaceholderLook.CHAKRA_COLOR
 	add_child(_body)
+	_core = Polygon2D.new()
+	_core.polygon = PlaceholderLook.chakra_core(RADIUS)
+	_core.color = PlaceholderLook.CHAKRA_CORE
+	add_child(_core)
 	visible = false
 
 
@@ -29,6 +32,7 @@ func activate(pos: Vector2, value: float) -> void:
 	xp_value = value
 	active = true
 	visible = true
+	_spin = 0.0
 
 
 func deactivate() -> void:
@@ -40,6 +44,12 @@ func deactivate() -> void:
 func tick_toward(player_pos: Vector2, delta: float) -> float:
 	if not active:
 		return 0.0
+	_spin += delta * 4.5
+	_body.rotation = _spin
+	if _core:
+		_core.rotation = -_spin * 1.4
+		var pulse := 0.75 + 0.25 * absf(sin(_spin * 2.0))
+		_core.modulate.a = pulse
 	var to_player := player_pos - global_position
 	var dist := to_player.length()
 	if dist <= PICKUP_RADIUS:

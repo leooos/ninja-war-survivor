@@ -16,19 +16,40 @@ var attack_defs: Array = []
 var alive: bool = false
 var _body: Polygon2D
 var _accent: Polygon2D
+var _crown: Polygon2D
+var _outline: Line2D
+var _shadow: Polygon2D
 var _radius: float = RADIUS
 
 
 func _ready() -> void:
+	_shadow = Polygon2D.new()
+	_shadow.name = "Shadow"
+	_shadow.polygon = PlaceholderLook.shadow_disc(RADIUS)
+	_shadow.color = PlaceholderLook.SHADOW_COLOR
+	_shadow.z_index = -2
+	add_child(_shadow)
 	_body = Polygon2D.new()
 	_body.name = "Body"
 	_set_body_shape(RADIUS, "fodder")
 	_body.color = PlaceholderLook.FODDER_COLOR
 	add_child(_body)
+	_outline = Line2D.new()
+	_outline.name = "Outline"
+	_outline.width = 2.2
+	_outline.default_color = PlaceholderLook.role_outline("fodder")
+	_outline.closed = true
+	_outline.points = PlaceholderLook.fodder_silhouette(RADIUS)
+	_outline.z_index = -1
+	add_child(_outline)
 	_accent = Polygon2D.new()
 	_accent.name = "Accent"
 	_accent.visible = false
 	add_child(_accent)
+	_crown = Polygon2D.new()
+	_crown.name = "Crown"
+	_crown.visible = false
+	add_child(_crown)
 	visible = false
 	set_process(false)
 
@@ -69,25 +90,33 @@ func _apply_role_look() -> void:
 	_radius = RADIUS * PlaceholderLook.role_scale(role)
 	_body.color = PlaceholderLook.role_color(role)
 	_set_body_shape(_radius, role)
+	if _shadow:
+		_shadow.polygon = PlaceholderLook.shadow_disc(_radius)
+	if _outline:
+		_outline.default_color = PlaceholderLook.role_outline(role)
+		_outline.width = 2.0 + (0.6 if role == "boss" else 0.0)
+		_outline.points = PlaceholderLook.silhouette_for_role(role, _radius)
 	if role == "boss":
 		_accent.visible = true
 		_accent.polygon = PlaceholderLook.boss_cape(_radius)
 		_accent.color = PlaceholderLook.BOSS_ACCENT
 		_accent.z_index = -1
+		_crown.visible = true
+		_crown.polygon = PlaceholderLook.boss_crown(_radius)
+		_crown.color = PlaceholderLook.BOSS_CROWN
+		_crown.z_index = 1
 	elif role == "elite":
 		_accent.visible = true
-		# Small shoulder flare — keeps elite readable vs fodder without new art.
-		var r := _radius
-		_accent.polygon = PackedVector2Array([
-			Vector2(-r * 0.85, -r * 0.15),
-			Vector2(r * 0.85, -r * 0.15),
-			Vector2(r * 0.55, r * 0.35),
-			Vector2(-r * 0.55, r * 0.35),
-		])
-		_accent.color = Color(0.75, 0.42, 0.1, 0.85)
+		_accent.polygon = PlaceholderLook.elite_crest(_radius)
+		_accent.color = PlaceholderLook.ELITE_ACCENT
 		_accent.z_index = -1
+		_crown.visible = false
 	else:
-		_accent.visible = false
+		_accent.visible = true
+		_accent.polygon = PlaceholderLook.fodder_mask(_radius)
+		_accent.color = PlaceholderLook.FODDER_ACCENT
+		_accent.z_index = 1
+		_crown.visible = false
 
 
 func _set_body_shape(r: float, p_role: String) -> void:

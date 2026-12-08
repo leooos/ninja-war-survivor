@@ -65,6 +65,7 @@ const FROG_SLAM_LIFE := 0.45
 var player: Node2D
 var swarm: Node
 var damage_system: Node
+var audio_bus: Node
 var _world: Node2D
 var _projectiles: Array = []
 var _inactive_projectiles: Array = []
@@ -96,6 +97,10 @@ func setup(p_player: Node2D, p_swarm: Node, p_damage: Node, p_world: Node2D) -> 
 	for slot in RunState.active_jutsus:
 		var id := str(slot.get("id", ""))
 		_timers[id] = 0.15  # slight stagger at run start
+
+
+func set_audio_bus(bus: Node) -> void:
+	audio_bus = bus
 
 
 func cast_count(id: String) -> int:
@@ -188,6 +193,13 @@ func _cast(slot: Dictionary) -> void:
 	var damage := float(stats.get("damage", 8)) * maxf(0.01, RunState.damage_multiplier)
 	var type_name := str(def.get("type", ""))
 	cast_counts[id] = int(cast_counts.get(id, 0)) + 1
+	var is_summon := id in ["kage_bunshin", "tajuu_kage_bunshin", "kuchiyose_sapo"] \
+			or ConfigLoader.is_summon_type(type_name)
+	if is_summon:
+		if audio_bus and audio_bus.has_method("play_summon"):
+			audio_bus.play_summon()
+	elif audio_bus and audio_bus.has_method("play_cast"):
+		audio_bus.play_cast()
 
 	match id:
 		"kunai_barrage":

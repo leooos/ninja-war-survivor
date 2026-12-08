@@ -55,8 +55,8 @@ Playable **Run** scene (procedural placeholder silhouettes / SFX — not a final
 | Chakra XP pickups + **level-up choice UI** (pause; 3 offers; **evolutions** when `requires` met, then upgrade/unlock from MVP pool) | Working |
 | **Especial** bar (charges from chakra) + transform stub (canon `modo_sabio` / `modo_kurama`; **E/F** or virtual **B**) | Working |
 | **Virtual touch controls** (stick + A Dash + B Especial; show on touchscreen / mobile / narrow viewport) | Working |
-| **Placeholder visuals** — distinct silhouettes/colors for player / fodder / elite / boss; layered arena ground; clearer telegraph (amber) vs hazard (cyan/forest) tints | Working |
-| **Placeholder SFX** — procedural dash / hit / level-up / especial via Run `AudioBus` helper (not Autoload) | Working |
+| **Placeholder visuals** — outlined silhouettes + sash/crest/crown accents; layered arena; telegraph hatch + hazard inner rings for readability | Working |
+| **Placeholder SFX** — procedural dash / hit variants / cast / summon / death / pickup / level-up / especial + soft ambient via Run `AudioBus` (not Autoload) | Working |
 | Defeat / Madara victory → return to menu | Working |
 | Final art/audio pack / full transform kits / Limbo Hengoku (⚠️) / Android store polish | Later |
 

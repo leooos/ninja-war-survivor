@@ -52,11 +52,17 @@ func _ready() -> void:
 	audio_bus = AudioBusScript.new()
 	audio_bus.name = "AudioBus"
 	$Systems.add_child(audio_bus)
+	if audio_bus.has_method("start_ambient"):
+		audio_bus.start_ambient()
 
 	enemy_attacks.setup(player, _world, damage)
 	swarm.setup(player, _world, damage, enemy_attacks)
 	damage.setup(player, swarm)
+	if damage.has_method("set_audio_bus"):
+		damage.set_audio_bus(audio_bus)
 	auto_cast.setup(player, swarm, damage, _world)
+	if auto_cast.has_method("set_audio_bus"):
+		auto_cast.set_audio_bus(audio_bus)
 	special.setup(player, swarm, damage)
 	special.activated.connect(_on_special_activated)
 	wave_director.setup(swarm, player)
@@ -198,6 +204,10 @@ func _on_player_died() -> void:
 		return
 	_ended = true
 	RunState.phase = RunState.Phase.DEFEAT
+	if audio_bus and audio_bus.has_method("play_death"):
+		audio_bus.play_death()
+	if audio_bus and audio_bus.has_method("stop_ambient"):
+		audio_bus.stop_ambient()
 	if hud:
 		hud.show_defeat()
 	await get_tree().create_timer(2.0).timeout
@@ -209,6 +219,8 @@ func _on_victory() -> void:
 		return
 	_ended = true
 	RunState.phase = RunState.Phase.VICTORY
+	if audio_bus and audio_bus.has_method("stop_ambient"):
+		audio_bus.stop_ambient()
 	if hud:
 		hud.show_victory()
 	await get_tree().create_timer(2.5).timeout
@@ -233,10 +245,11 @@ func _draw_arena() -> void:
 
 	# Concentric soft “lit” rings toward spawn — draw large→small so the center stays brighter.
 	var rings := [
-		{"r": 1500.0, "c": Color(0.1, 0.14, 0.155, 0.55)},
-		{"r": 980.0, "c": Color(0.12, 0.18, 0.19, 0.5)},
-		{"r": 520.0, "c": Color(0.15, 0.22, 0.24, 0.55)},
-		{"r": 220.0, "c": Color(0.18, 0.26, 0.28, 0.4)},
+		{"r": 1500.0, "c": Color(0.09, 0.13, 0.15, 0.55)},
+		{"r": 980.0, "c": Color(0.11, 0.17, 0.19, 0.52)},
+		{"r": 520.0, "c": Color(0.14, 0.22, 0.25, 0.55)},
+		{"r": 260.0, "c": Color(0.17, 0.26, 0.29, 0.42)},
+		{"r": 110.0, "c": Color(0.2, 0.3, 0.33, 0.28)},
 	]
 	for entry in rings:
 		var ring := Polygon2D.new()
