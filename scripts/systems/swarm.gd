@@ -125,7 +125,10 @@ func tick(delta: float) -> void:
 			_recycle_enemy(e)
 			continue
 		if dist > 0.001:
-			e.global_position += to_player.normalized() * e.move_speed * delta
+			var step_dir := to_player.normalized()
+			e.global_position += step_dir * e.move_speed * delta
+			if e.has_method("set_move_facing"):
+				e.set_move_facing(step_dir)
 		if dist <= CONTACT_RANGE and damage_system:
 			damage_system.apply_player_contact(e.contact_damage)
 

@@ -14,7 +14,7 @@ var tick_interval: float = 0.22
 var hit_ids: Dictionary = {}
 var _tick_timer: float = 0.0
 var _initial_life: float = 4.0
-var _body: Polygon2D
+var _body: Sprite2D
 var _visor: Polygon2D
 var _outline: Line2D
 var _tint: Color = Color(0.55, 0.72, 0.95, 0.72)
@@ -22,14 +22,17 @@ var _scale_mul: float = 1.0
 
 
 func _ready() -> void:
-	_body = Polygon2D.new()
+	_body = Sprite2D.new()
+	_body.name = "Body"
 	add_child(_body)
 	_outline = Line2D.new()
+	_outline.name = "Outline"
 	_outline.width = 1.8
 	_outline.closed = true
 	_outline.default_color = Color(0.08, 0.15, 0.28, 0.7)
 	add_child(_outline)
 	_visor = Polygon2D.new()
+	_visor.name = "Visor"
 	add_child(_visor)
 	_rebuild_visual()
 	visible = false
@@ -85,10 +88,10 @@ func tick(delta: float, toward: Vector2) -> bool:
 		rotation = toward.angle() + PI * 0.5
 	_tick_timer -= delta
 	var fade := clampf(lifetime / _initial_life, 0.25, 1.0)
-	_body.color = Color(_tint.r, _tint.g, _tint.b, 0.25 + 0.5 * fade)
-	_visor.color = Color(0.95, 0.98, 1.0, 0.35 + 0.5 * fade)
+	_body.modulate = Color(_tint.r, _tint.g, _tint.b, 0.35 + 0.45 * fade)
+	_visor.color = Color(0.95, 0.98, 1.0, 0.0)
 	if _outline:
-		_outline.default_color.a = 0.35 + 0.4 * fade
+		_outline.default_color.a = 0.25 + 0.35 * fade
 	return true
 
 
@@ -113,11 +116,13 @@ func clear_hits() -> void:
 
 func _rebuild_visual() -> void:
 	var r := 11.0 * _scale_mul
-	# Soft player-like silhouette — translucent ally, not a full player clone.
-	_body.polygon = PlaceholderLook.player_silhouette(r)
-	_body.color = _tint
+	# Player sprite tinted translucent — reads as ally clone, not a full player.
+	var tex := PlaceholderLook.player_texture()
+	if tex != null:
+		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.PLAYER_SPRITE_RADIUS * 0.85 * _scale_mul)
+		_body.modulate = _tint
 	if _outline:
 		_outline.points = PlaceholderLook.player_silhouette(r)
-		_outline.default_color = Color(_tint.r * 0.2, _tint.g * 0.25, _tint.b * 0.35, 0.75)
+		_outline.default_color = Color(_tint.r * 0.2, _tint.g * 0.25, _tint.b * 0.35, 0.55)
 	_visor.polygon = PlaceholderLook.player_visor(r)
-	_visor.color = Color(0.95, 0.98, 1.0, 0.85)
+	_visor.color = Color(0.95, 0.98, 1.0, 0.0)

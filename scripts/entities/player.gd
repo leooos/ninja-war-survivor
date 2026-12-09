@@ -1,5 +1,5 @@
 extends Node2D
-## Player: move, dash (Shunshin) with i-frames. Placeholder ninja silhouette.
+## Player: move, dash (Shunshin) with i-frames. MVP sprite with clear facing.
 
 const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
@@ -22,7 +22,7 @@ var _dash_cooldown_left: float = 0.0
 var _touch_cd: float = 0.0
 var _dash_cooldown: float = 1.5
 var _dash_gives_iframe: bool = true
-var _body: Polygon2D
+var _body: Sprite2D
 var _visor: Polygon2D
 var _sash: Polygon2D
 var _outline: Line2D
@@ -46,28 +46,40 @@ func _ready() -> void:
 	_shadow.color = PlaceholderLook.SHADOW_COLOR
 	_shadow.z_index = -2
 	add_child(_shadow)
-	_body = Polygon2D.new()
+
+	var tex := PlaceholderLook.player_texture()
+	_body = Sprite2D.new()
 	_body.name = "Body"
-	_body.polygon = PlaceholderLook.player_silhouette(RADIUS)
-	_body.color = PlaceholderLook.PLAYER_COLOR
+	if tex != null:
+		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.PLAYER_SPRITE_RADIUS)
+	else:
+		# Fallback silhouette if asset missing (keeps smoke/dev playable).
+		var poly := Polygon2D.new()
+		poly.name = "BodyPoly"
+		poly.polygon = PlaceholderLook.player_silhouette(RADIUS)
+		poly.color = PlaceholderLook.PLAYER_COLOR
+		add_child(poly)
 	add_child(_body)
+
 	_outline = Line2D.new()
 	_outline.name = "Outline"
-	_outline.width = 2.4
-	_outline.default_color = PlaceholderLook.PLAYER_OUTLINE
+	_outline.width = 2.0
+	_outline.default_color = Color(PlaceholderLook.PLAYER_OUTLINE, 0.35)
 	_outline.closed = true
-	_outline.points = PlaceholderLook.player_silhouette(RADIUS)
+	_outline.points = PlaceholderLook.player_silhouette(RADIUS * 1.15)
 	_outline.z_index = -1
 	add_child(_outline)
+
+	# Thin accent layers kept for smoke node checks + facing readability at tiny scales.
 	_sash = Polygon2D.new()
 	_sash.name = "Sash"
-	_sash.polygon = PlaceholderLook.player_sash(RADIUS)
-	_sash.color = PlaceholderLook.PLAYER_SASH
+	_sash.polygon = PlaceholderLook.player_sash(RADIUS * 0.85)
+	_sash.color = Color(PlaceholderLook.PLAYER_SASH, 0.0)  # baked into sprite; node retained
 	add_child(_sash)
 	_visor = Polygon2D.new()
 	_visor.name = "Visor"
-	_visor.polygon = PlaceholderLook.player_visor(RADIUS)
-	_visor.color = PlaceholderLook.PLAYER_ACCENT
+	_visor.polygon = PlaceholderLook.player_visor(RADIUS * 0.85)
+	_visor.color = Color(PlaceholderLook.PLAYER_ACCENT, 0.0)
 	add_child(_visor)
 	z_index = 10
 
@@ -202,7 +214,8 @@ func dash_cooldown_ratio() -> float:
 
 func _sync_facing_visual() -> void:
 	var ang := facing.angle() + PI * 0.5
-	_body.rotation = ang
+	if _body:
+		_body.rotation = ang
 	if _outline:
 		_outline.rotation = ang
 	if _sash:
