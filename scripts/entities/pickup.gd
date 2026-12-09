@@ -10,19 +10,29 @@ const MAGNET_SPEED := 280.0
 
 var active: bool = false
 var xp_value: float = 1.0
-var _body: Polygon2D
+var _body: Sprite2D
 var _core: Polygon2D
 var _spin: float = 0.0
 
 
 func _ready() -> void:
-	_body = Polygon2D.new()
-	_body.polygon = PlaceholderLook.chakra_pickup(RADIUS)
-	_body.color = PlaceholderLook.CHAKRA_COLOR
+	_body = Sprite2D.new()
+	_body.name = "Body"
+	var tex := PlaceholderLook.chakra_texture()
+	if tex != null:
+		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.CHAKRA_SPRITE_RADIUS)
+	else:
+		# Fallback hex if texture missing.
+		var poly := Polygon2D.new()
+		poly.name = "BodyPoly"
+		poly.polygon = PlaceholderLook.chakra_pickup(RADIUS)
+		poly.color = PlaceholderLook.CHAKRA_COLOR
+		add_child(poly)
 	add_child(_body)
 	_core = Polygon2D.new()
+	_core.name = "Core"
 	_core.polygon = PlaceholderLook.chakra_core(RADIUS)
-	_core.color = PlaceholderLook.CHAKRA_CORE
+	_core.color = Color(PlaceholderLook.CHAKRA_CORE, 0.0)  # baked into sprite
 	add_child(_core)
 	visible = false
 
@@ -48,8 +58,8 @@ func tick_toward(player_pos: Vector2, delta: float) -> float:
 	_body.rotation = _spin
 	if _core:
 		_core.rotation = -_spin * 1.4
-		var pulse := 0.75 + 0.25 * absf(sin(_spin * 2.0))
-		_core.modulate.a = pulse
+	var pulse := 0.85 + 0.15 * absf(sin(_spin * 2.0))
+	_body.modulate.a = pulse
 	var to_player := player_pos - global_position
 	var dist := to_player.length()
 	if dist <= PICKUP_RADIUS:

@@ -588,7 +588,7 @@ func _run() -> void:
 		return
 	print("spike_smoke: virtual controls OK (stick+A/B + keyboard move still works)")
 
-	# Placeholder art/audio: silhouettes + layered arena + AudioBus SFX (not Autoload).
+	# MVP art pack + audio: sprites/tiles + layered arena + AudioBus SFX (not Autoload).
 	var audio_bus: Node = run.get_node_or_null("Systems/AudioBus")
 	if audio_bus == null:
 		push_error("spike_smoke: AudioBus missing under Systems")
@@ -639,12 +639,17 @@ func _run() -> void:
 	player_vc.set("invulnerable", false)
 	player_vc.set("modulate", Color.WHITE)
 	player_vc.velocity = Vector2.ZERO
-	if player_vc.get_node_or_null("Body") == null or player_vc.get_node_or_null("Visor") == null:
-		push_error("spike_smoke: player placeholder silhouette nodes missing")
+	var player_body: Node = player_vc.get_node_or_null("Body")
+	if player_body == null or player_vc.get_node_or_null("Visor") == null:
+		push_error("spike_smoke: player Body/Visor nodes missing")
 		quit(1)
 		return
 	if player_vc.get_node_or_null("Sash") == null or player_vc.get_node_or_null("Outline") == null:
-		push_error("spike_smoke: player sash/outline placeholder layers missing")
+		push_error("spike_smoke: player sash/outline layers missing")
+		quit(1)
+		return
+	if not (player_body is Sprite2D) or (player_body as Sprite2D).texture == null:
+		push_error("spike_smoke: player Body should be Sprite2D with MVP texture")
 		quit(1)
 		return
 	var arena: Node = run.get_node_or_null("World/Arena")
@@ -654,10 +659,31 @@ func _run() -> void:
 		])
 		quit(1)
 		return
-	# Role silhouettes: fodder vs elite vs boss colors/shapes differ.
+	var ground: Node = arena.get_node_or_null("Ground")
+	if ground == null or not (ground is Polygon2D) or (ground as Polygon2D).texture == null:
+		push_error("spike_smoke: Arena Ground should be textured Polygon2D (Campo tile)")
+		quit(1)
+		return
+	# Role sprites + palette: fodder vs elite vs boss paths/colors/shapes differ.
 	var Look = load("res://scripts/systems/placeholder_look.gd")
 	if Look == null:
 		push_error("spike_smoke: placeholder_look.gd missing")
+		quit(1)
+		return
+	for asset_path in [
+		Look.TEX_PLAYER, Look.TEX_FODDER, Look.TEX_ELITE, Look.TEX_BOSS,
+		Look.TEX_CHAKRA, Look.TEX_GROUND_CAMPO, Look.TEX_GROUND_MIST, Look.TEX_GROUND_EMBER,
+	]:
+		if not ResourceLoader.exists(asset_path):
+			push_error("spike_smoke: MVP art asset missing: %s" % asset_path)
+			quit(1)
+			return
+	if Look.role_texture_path("fodder") == Look.role_texture_path("elite"):
+		push_error("spike_smoke: fodder/elite sprite paths should differ")
+		quit(1)
+		return
+	if Look.role_texture_path("elite") == Look.role_texture_path("boss"):
+		push_error("spike_smoke: elite/boss sprite paths should differ")
 		quit(1)
 		return
 	if Look.role_color("fodder") == Look.role_color("elite"):
@@ -673,7 +699,11 @@ func _run() -> void:
 		push_error("spike_smoke: fodder/boss silhouettes should differ")
 		quit(1)
 		return
-	print("spike_smoke: placeholder art/audio OK")
+	if Look.player_texture() == null or Look.enemy_texture("boss") == null or Look.chakra_texture() == null:
+		push_error("spike_smoke: MVP sprite textures failed to load")
+		quit(1)
+		return
+	print("spike_smoke: MVP art pack + audio OK")
 
 	# Enemy attacks R/C: telegraph → hit, then invulnerable dodge.
 	var player: Node2D = run.get_node_or_null("World/Player")

@@ -1,6 +1,6 @@
 extends RefCounted
-## Shared procedural silhouette + palette helpers (placeholder art, not final pack).
-## Abstract ninja silhouettes — no lore copy, no Autoload. Preload where needed.
+## MVP visual art pack helpers — sprites/tiles under res://assets/ + shared palette.
+## Abstract ninja look (no lore copy). Not an Autoload — preload where needed.
 
 const PLAYER_COLOR := Color(0.22, 0.72, 0.95, 1.0)
 const PLAYER_ACCENT := Color(0.95, 0.98, 1.0, 0.98)
@@ -29,6 +29,24 @@ const HAZARD_TRAP_EDGE := Color(0.55, 0.92, 1.0, 0.98)
 const HAZARD_FOREST_FILL := Color(0.16, 0.4, 0.1, 0.5)
 const HAZARD_FOREST_EDGE := Color(0.45, 0.85, 0.25, 0.75)
 const HAZARD_SAFE_EDGE := Color(0.78, 1.0, 0.5, 1.0)
+
+## MVP sprite / tile paths (Godot-native PNGs under assets/).
+const TEX_PLAYER := "res://assets/sprites/player.png"
+const TEX_FODDER := "res://assets/sprites/enemy_fodder.png"
+const TEX_ELITE := "res://assets/sprites/enemy_elite.png"
+const TEX_BOSS := "res://assets/sprites/enemy_boss.png"
+const TEX_CHAKRA := "res://assets/sprites/chakra_pickup.png"
+const TEX_GROUND_CAMPO := "res://assets/tiles/ground_campo.png"
+const TEX_GROUND_MIST := "res://assets/tiles/ground_mist.png"
+const TEX_GROUND_EMBER := "res://assets/tiles/ground_ember.png"
+
+## Display size vs collision radius (sprites face local -Y / top of PNG).
+const PLAYER_SPRITE_RADIUS := 22.0
+const FODDER_SPRITE_RADIUS := 16.0
+const ELITE_SPRITE_RADIUS := 24.0
+const BOSS_SPRITE_RADIUS := 36.0
+const CHAKRA_SPRITE_RADIUS := 10.0
+const GROUND_TILE_WORLD := 160.0
 
 
 static func role_color(role: String) -> Color:
@@ -61,8 +79,86 @@ static func role_scale(role: String) -> float:
 			return 1.0
 
 
+static func role_sprite_radius(role: String) -> float:
+	match role:
+		"elite":
+			return ELITE_SPRITE_RADIUS
+		"boss":
+			return BOSS_SPRITE_RADIUS
+		_:
+			return FODDER_SPRITE_RADIUS
+
+
+static func role_texture_path(role: String) -> String:
+	match role:
+		"elite":
+			return TEX_ELITE
+		"boss":
+			return TEX_BOSS
+		_:
+			return TEX_FODDER
+
+
+static func load_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		return tex
+	return null
+
+
+static func player_texture() -> Texture2D:
+	return load_texture(TEX_PLAYER)
+
+
+static func enemy_texture(role: String) -> Texture2D:
+	return load_texture(role_texture_path(role))
+
+
+static func chakra_texture() -> Texture2D:
+	return load_texture(TEX_CHAKRA)
+
+
+static func ground_texture_path(phase_id: String = "") -> String:
+	## Campo is the default; mist/ember are palette variants for other arenas.
+	var id := phase_id.to_lower()
+	if id.contains("nevoa") or id.contains("mist") or id.contains("zabuza") or id.contains("kirigakure"):
+		return TEX_GROUND_MIST
+	if id.contains("madara") or id.contains("ember") or id.contains("vulcan") or id.contains("raiz"):
+		return TEX_GROUND_EMBER
+	return TEX_GROUND_CAMPO
+
+
+static func ground_texture(phase_id: String = "") -> Texture2D:
+	return load_texture(ground_texture_path(phase_id))
+
+
+static func apply_sprite(sprite: Sprite2D, tex: Texture2D, display_radius: float) -> void:
+	## Centered sprite; art faces local -Y so rotation = facing.angle() + PI/2 matches polygons.
+	if sprite == null or tex == null:
+		return
+	sprite.texture = tex
+	sprite.centered = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	var longest := maxf(tw, th)
+	if longest <= 0.0:
+		return
+	var scale := (display_radius * 2.0) / longest
+	sprite.scale = Vector2(scale, scale)
+
+
+static func make_unit_sprite(name: String, tex: Texture2D, display_radius: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = name
+	apply_sprite(s, tex, display_radius)
+	return s
+
+
 static func player_silhouette(radius: float) -> PackedVector2Array:
-	## Hooded runner facing +Y (rotate with facing.angle() + PI/2). Extra shoulder/leg points.
+	## Hooded runner facing +Y (rotate with facing.angle() + PI/2). Kept for summons/outlines.
 	var r := radius
 	return PackedVector2Array([
 		Vector2(0.0, -r * 1.42),
@@ -240,7 +336,7 @@ static func circle_poly(radius: float, steps: int = 24) -> PackedVector2Array:
 
 
 static func chakra_pickup(radius: float) -> PackedVector2Array:
-	## Hex-crystal — reads as chakra orb vs enemy silhouettes.
+	## Hex-crystal fallback if texture missing.
 	var r := radius
 	return PackedVector2Array([
 		Vector2(0.0, -r * 1.25),

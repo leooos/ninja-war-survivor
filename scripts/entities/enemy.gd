@@ -1,5 +1,5 @@
 extends Node2D
-## Thin enemy entity. Swarm owns pooling / AI; this holds state + placeholder silhouette.
+## Thin enemy entity. Swarm owns pooling / AI; MVP role sprites (fodder/elite/boss).
 
 const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
@@ -14,12 +14,13 @@ var contact_damage: float = 6.0
 ## Thin copy of enemies_config attacks[] (filtered by Swarm / EnemyAttacks).
 var attack_defs: Array = []
 var alive: bool = false
-var _body: Polygon2D
+var _body: Sprite2D
 var _accent: Polygon2D
 var _crown: Polygon2D
 var _outline: Line2D
 var _shadow: Polygon2D
 var _radius: float = RADIUS
+var _facing: Vector2 = Vector2.RIGHT
 
 
 func _ready() -> void:
@@ -29,17 +30,16 @@ func _ready() -> void:
 	_shadow.color = PlaceholderLook.SHADOW_COLOR
 	_shadow.z_index = -2
 	add_child(_shadow)
-	_body = Polygon2D.new()
+	_body = Sprite2D.new()
 	_body.name = "Body"
-	_set_body_shape(RADIUS, "fodder")
-	_body.color = PlaceholderLook.FODDER_COLOR
+	_apply_sprite_for_role("fodder")
 	add_child(_body)
 	_outline = Line2D.new()
 	_outline.name = "Outline"
-	_outline.width = 2.2
-	_outline.default_color = PlaceholderLook.role_outline("fodder")
+	_outline.width = 2.0
+	_outline.default_color = Color(PlaceholderLook.role_outline("fodder"), 0.3)
 	_outline.closed = true
-	_outline.points = PlaceholderLook.fodder_silhouette(RADIUS)
+	_outline.points = PlaceholderLook.fodder_silhouette(RADIUS * 1.1)
 	_outline.z_index = -1
 	add_child(_outline)
 	_accent = Polygon2D.new()
@@ -86,43 +86,43 @@ func deactivate() -> void:
 	attack_defs.clear()
 
 
+func set_move_facing(dir: Vector2) -> void:
+	## Optional facing sync from Swarm chase direction.
+	if dir.length_squared() < 0.0001:
+		return
+	_facing = dir.normalized()
+	var ang := _facing.angle() + PI * 0.5
+	if _body:
+		_body.rotation = ang
+	if _outline:
+		_outline.rotation = ang
+
+
 func _apply_role_look() -> void:
 	_radius = RADIUS * PlaceholderLook.role_scale(role)
-	_body.color = PlaceholderLook.role_color(role)
-	_set_body_shape(_radius, role)
+	_apply_sprite_for_role(role)
 	if _shadow:
 		_shadow.polygon = PlaceholderLook.shadow_disc(_radius)
 	if _outline:
-		_outline.default_color = PlaceholderLook.role_outline(role)
-		_outline.width = 2.0 + (0.6 if role == "boss" else 0.0)
-		_outline.points = PlaceholderLook.silhouette_for_role(role, _radius)
-	if role == "boss":
-		_accent.visible = true
-		_accent.polygon = PlaceholderLook.boss_cape(_radius)
-		_accent.color = PlaceholderLook.BOSS_ACCENT
-		_accent.z_index = -1
-		_crown.visible = true
-		_crown.polygon = PlaceholderLook.boss_crown(_radius)
-		_crown.color = PlaceholderLook.BOSS_CROWN
-		_crown.z_index = 1
-	elif role == "elite":
-		_accent.visible = true
-		_accent.polygon = PlaceholderLook.elite_crest(_radius)
-		_accent.color = PlaceholderLook.ELITE_ACCENT
-		_accent.z_index = -1
-		_crown.visible = false
-	else:
-		_accent.visible = true
-		_accent.polygon = PlaceholderLook.fodder_mask(_radius)
-		_accent.color = PlaceholderLook.FODDER_ACCENT
-		_accent.z_index = 1
-		_crown.visible = false
+		_outline.default_color = Color(PlaceholderLook.role_outline(role), 0.28)
+		_outline.width = 1.8 + (0.6 if role == "boss" else 0.0)
+		_outline.points = PlaceholderLook.silhouette_for_role(role, _radius * 1.05)
+	# Accent/crown polygons kept as optional markers; baked into sprites so hidden.
+	_accent.visible = false
+	_crown.visible = false
 
 
-func _set_body_shape(r: float, p_role: String) -> void:
+func _apply_sprite_for_role(p_role: String) -> void:
 	if _body == null:
 		return
-	_body.polygon = PlaceholderLook.silhouette_for_role(p_role, r)
+	var tex := PlaceholderLook.enemy_texture(p_role)
+	var display_r := PlaceholderLook.role_sprite_radius(p_role)
+	if tex != null:
+		PlaceholderLook.apply_sprite(_body, tex, display_r)
+		_body.modulate = Color.WHITE
+	else:
+		_body.texture = null
+		_body.modulate = PlaceholderLook.role_color(p_role)
 
 
 func take_damage(amount: float) -> bool:

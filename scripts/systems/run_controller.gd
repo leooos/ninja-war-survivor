@@ -6,6 +6,7 @@ const HudScript := preload("res://scripts/ui/hud.gd")
 const LevelUpScript := preload("res://scripts/ui/level_up.gd")
 const VirtualControlsScript := preload("res://scripts/ui/virtual_controls.gd")
 const AudioBusScript := preload("res://scripts/systems/audio_bus.gd")
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
 @onready var auto_cast: Node = $Systems/AutoCast
 @onready var wave_director: Node = $Systems/WaveDirector
@@ -88,7 +89,7 @@ func _ready() -> void:
 	damage.player_defeated.connect(_on_player_died)
 
 	print(
-		"Run: WaveDirector + AutoCast + Especial + LevelUp + VirtualControls + placeholder art/SFX — phase=%s wave=%d | move WASD/Arrows/stick, Dash=Space/Shift/A, Especial=E/F/B | jutsus=%s"
+		"Run: WaveDirector + AutoCast + Especial + LevelUp + VirtualControls + MVP sprites/SFX — phase=%s wave=%d | move WASD/Arrows/stick, Dash=Space/Shift/A, Especial=E/F/B | jutsus=%s"
 		% [RunState.current_phase_id, RunState.current_wave, RunState.active_jutsus]
 	)
 
@@ -231,25 +232,41 @@ func _draw_arena() -> void:
 	_arena = Node2D.new()
 	_arena.name = "Arena"
 	_world.add_child(_arena)
-	# Layered night ground (not flat single color) + soft grid for motion read.
+	# Textured Campo ground (palette variants for other phases) + soft overlays for depth.
 	var half := 2000.0
+	var phase_id := str(RunState.current_phase_id)
+	var ground_tex := PlaceholderLook.ground_texture(phase_id)
 	var bg := Polygon2D.new()
+	bg.name = "Ground"
 	bg.polygon = PackedVector2Array([
 		Vector2(-half, -half),
 		Vector2(half, -half),
 		Vector2(half, half),
 		Vector2(-half, half),
 	])
-	bg.color = Color(0.07, 0.1, 0.12, 1.0)
+	if ground_tex != null:
+		bg.texture = ground_tex
+		bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		var tile := PlaceholderLook.GROUND_TILE_WORLD
+		var uv_span := (half * 2.0) / tile
+		bg.uv = PackedVector2Array([
+			Vector2(0.0, 0.0),
+			Vector2(uv_span, 0.0),
+			Vector2(uv_span, uv_span),
+			Vector2(0.0, uv_span),
+		])
+		bg.color = Color(1, 1, 1, 1)
+	else:
+		bg.color = Color(0.07, 0.1, 0.12, 1.0)
 	_arena.add_child(bg)
 
-	# Concentric soft “lit” rings toward spawn — draw large→small so the center stays brighter.
+	# Concentric soft lit rings toward spawn — large to small so the center stays brighter.
 	var rings := [
-		{"r": 1500.0, "c": Color(0.09, 0.13, 0.15, 0.55)},
-		{"r": 980.0, "c": Color(0.11, 0.17, 0.19, 0.52)},
-		{"r": 520.0, "c": Color(0.14, 0.22, 0.25, 0.55)},
-		{"r": 260.0, "c": Color(0.17, 0.26, 0.29, 0.42)},
-		{"r": 110.0, "c": Color(0.2, 0.3, 0.33, 0.28)},
+		{"r": 1500.0, "c": Color(0.05, 0.08, 0.06, 0.28)},
+		{"r": 980.0, "c": Color(0.08, 0.12, 0.08, 0.22)},
+		{"r": 520.0, "c": Color(0.12, 0.18, 0.12, 0.2)},
+		{"r": 260.0, "c": Color(0.16, 0.24, 0.14, 0.16)},
+		{"r": 110.0, "c": Color(0.2, 0.3, 0.18, 0.12)},
 	]
 	for entry in rings:
 		var ring := Polygon2D.new()
@@ -257,7 +274,7 @@ func _draw_arena() -> void:
 		ring.color = entry["c"] as Color
 		_arena.add_child(ring)
 
-	# Sparse stone/dirt patches (deterministic) so the floor isn’t empty chrome.
+	# Sparse stone/dirt patches (deterministic) so the floor is not empty chrome.
 	var patch_rng := RandomNumberGenerator.new()
 	patch_rng.seed = 42
 	for _i in 28:
@@ -267,30 +284,30 @@ func _draw_arena() -> void:
 		var patch := Polygon2D.new()
 		patch.polygon = _irregular_blob(pr, patch_rng)
 		patch.position = Vector2(px, py)
-		patch.color = Color(0.1, 0.14, 0.145, patch_rng.randf_range(0.35, 0.55))
+		patch.color = Color(0.12, 0.1, 0.08, patch_rng.randf_range(0.22, 0.4))
 		_arena.add_child(patch)
 
 	for i in range(-8, 9):
 		var h := Line2D.new()
 		h.width = 1.0
-		h.default_color = Color(0.18, 0.24, 0.26, 0.45)
+		h.default_color = Color(0.22, 0.3, 0.2, 0.28)
 		h.points = PackedVector2Array([Vector2(-half, i * 240.0), Vector2(half, i * 240.0)])
 		_arena.add_child(h)
 		var v := Line2D.new()
 		v.width = 1.0
-		v.default_color = Color(0.18, 0.24, 0.26, 0.45)
+		v.default_color = Color(0.22, 0.3, 0.2, 0.28)
 		v.points = PackedVector2Array([Vector2(i * 240.0, -half), Vector2(i * 240.0, half)])
 		_arena.add_child(v)
 
 	# Faint spawn cross — orientation cue without HUD clutter.
 	var cross := Line2D.new()
 	cross.width = 1.5
-	cross.default_color = Color(0.35, 0.55, 0.58, 0.35)
+	cross.default_color = Color(0.45, 0.7, 0.5, 0.35)
 	cross.points = PackedVector2Array([Vector2(-48, 0), Vector2(48, 0)])
 	_arena.add_child(cross)
 	var cross_v := Line2D.new()
 	cross_v.width = 1.5
-	cross_v.default_color = Color(0.35, 0.55, 0.58, 0.35)
+	cross_v.default_color = Color(0.45, 0.7, 0.5, 0.35)
 	cross_v.points = PackedVector2Array([Vector2(0, -48), Vector2(0, 48)])
 	_arena.add_child(cross_v)
 

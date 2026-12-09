@@ -47,6 +47,15 @@ jobs:
             scripts/entities/attack_telegraph.gd \
             scripts/entities/attack_hazard.gd \
             scripts/entities/pickup.gd \
+            scripts/systems/placeholder_look.gd \
+            assets/sprites/player.png \
+            assets/sprites/enemy_fodder.png \
+            assets/sprites/enemy_elite.png \
+            assets/sprites/enemy_boss.png \
+            assets/sprites/chakra_pickup.png \
+            assets/tiles/ground_campo.png \
+            assets/tiles/ground_mist.png \
+            assets/tiles/ground_ember.png \
             scripts/ui/hud.gd \
             scripts/ui/level_up.gd \
             scripts/ui/virtual_controls.gd \
