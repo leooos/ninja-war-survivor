@@ -30,23 +30,47 @@ const HAZARD_FOREST_FILL := Color(0.16, 0.4, 0.1, 0.5)
 const HAZARD_FOREST_EDGE := Color(0.45, 0.85, 0.25, 0.75)
 const HAZARD_SAFE_EDGE := Color(0.78, 1.0, 0.5, 1.0)
 
-## MVP sprite / tile paths (Godot-native PNGs under assets/).
-const TEX_PLAYER := "res://assets/sprites/player.png"
-const TEX_FODDER := "res://assets/sprites/enemy_fodder.png"
-const TEX_ELITE := "res://assets/sprites/enemy_elite.png"
-const TEX_BOSS := "res://assets/sprites/enemy_boss.png"
-const TEX_CHAKRA := "res://assets/sprites/chakra_pickup.png"
+## Animated Godot pixel pack (frames under assets/sprites/, tiles, optional sheets).
+const TEX_PLAYER := "res://assets/sprites/player/player_idle_00.png"
+const TEX_FODDER := "res://assets/sprites/enemies/fodder_idle_00.png"
+const TEX_ELITE := "res://assets/sprites/enemies/elite_idle_00.png"
+const TEX_BOSS := "res://assets/sprites/enemies/boss_generic_idle_00.png"
+const TEX_BOSS_MIST := "res://assets/sprites/bosses/boss_mist_idle_00.png"
+const TEX_BOSS_MASK := "res://assets/sprites/bosses/boss_mask_idle_00.png"
+const TEX_BOSS_ROOTED := "res://assets/sprites/bosses/boss_rooted_idle_00.png"
+const TEX_CHAKRA := "res://assets/sprites/pickups/chakra_00.png"
+const TEX_CLONE := "res://assets/sprites/summon/clone_idle_00.png"
 const TEX_GROUND_CAMPO := "res://assets/tiles/ground_campo.png"
 const TEX_GROUND_MIST := "res://assets/tiles/ground_mist.png"
 const TEX_GROUND_EMBER := "res://assets/tiles/ground_ember.png"
+const TEX_GROUND_WOOD := "res://assets/tiles/ground_wood.png"
+const TEX_FX_HIT := "res://assets/sprites/fx/hit_spark_00.png"
+const TEX_FX_SLASH := "res://assets/sprites/fx/slash_arc_00.png"
+const TEX_FX_AURA := "res://assets/sprites/fx/aura_ring_00.png"
+const TEX_FX_HEAL := "res://assets/sprites/fx/heal_pulse_00.png"
+const TEX_FX_POOF := "res://assets/sprites/fx/summon_poof_00.png"
+const TEX_FX_BARRIER := "res://assets/sprites/fx/barrier_wall.png"
+const TEX_TELEGRAPH_CIRCLE := "res://assets/sprites/fx/telegraph_circle.png"
+const TEX_TELEGRAPH_CONE := "res://assets/sprites/fx/telegraph_cone.png"
+const TEX_TELEGRAPH_LINE := "res://assets/sprites/fx/telegraph_line.png"
+const MANIFEST_PATH := "res://assets/sprite_pack_manifest.json"
 
-## Display size vs collision radius (sprites face local -Y / top of PNG).
+## Display size vs collision radius. Pack faces +Y (down); flip_h for left/right.
 const PLAYER_SPRITE_RADIUS := 22.0
 const FODDER_SPRITE_RADIUS := 16.0
 const ELITE_SPRITE_RADIUS := 24.0
 const BOSS_SPRITE_RADIUS := 36.0
 const CHAKRA_SPRITE_RADIUS := 10.0
 const GROUND_TILE_WORLD := 160.0
+
+## Pivot offsets (centered=true): feet sit near node origin.
+const OFFSET_48 := Vector2(0.0, -22.0)
+const OFFSET_64 := Vector2(0.0, -29.0)
+const OFFSET_96 := Vector2(0.0, -44.0)
+
+## Cached SpriteFrames keyed by art id (player / fodder / boss_mist / …).
+static var _frames_cache: Dictionary = {}
+static var _manifest_cache: Dictionary = {}
 
 
 static func role_color(role: String) -> Color:
@@ -99,6 +123,31 @@ static func role_texture_path(role: String) -> String:
 			return TEX_FODDER
 
 
+static func boss_art_key(enemy_id: String) -> String:
+	## MVP boss id → pack sheet family (Madara reuses rooted / giant-zetsu sheets).
+	match str(enemy_id):
+		"zabuza":
+			return "boss_mist"
+		"obito_mascarado":
+			return "boss_mask"
+		"madara":
+			return "boss_rooted"
+		_:
+			return "boss_generic"
+
+
+static func boss_texture_path(enemy_id: String) -> String:
+	match boss_art_key(enemy_id):
+		"boss_mist":
+			return TEX_BOSS_MIST
+		"boss_mask":
+			return TEX_BOSS_MASK
+		"boss_rooted":
+			return TEX_BOSS_ROOTED
+		_:
+			return TEX_BOSS
+
+
 static func load_texture(path: String) -> Texture2D:
 	if path.is_empty():
 		return null
@@ -121,11 +170,14 @@ static func chakra_texture() -> Texture2D:
 
 
 static func ground_texture_path(phase_id: String = "") -> String:
-	## Campo is the default; mist/ember are palette variants for other arenas.
+	## Campo default; mist for Edo/ruins; wood for Raízes; ember for Madara climax.
 	var id := phase_id.to_lower()
-	if id.contains("nevoa") or id.contains("mist") or id.contains("zabuza") or id.contains("kirigakure"):
+	if id.contains("nevoa") or id.contains("mist") or id.contains("zabuza") \
+			or id.contains("kirigakure") or id.contains("ruinas") or id.contains("edo"):
 		return TEX_GROUND_MIST
-	if id.contains("madara") or id.contains("ember") or id.contains("vulcan") or id.contains("raiz"):
+	if id.contains("raiz") or id.contains("wood") or id.contains("jukai") or id.contains("arvore"):
+		return TEX_GROUND_WOOD
+	if id.contains("madara") or id.contains("ember") or id.contains("vulcan"):
 		return TEX_GROUND_EMBER
 	return TEX_GROUND_CAMPO
 
@@ -134,13 +186,200 @@ static func ground_texture(phase_id: String = "") -> Texture2D:
 	return load_texture(ground_texture_path(phase_id))
 
 
+static func pivot_offset_for_size(frame_w: int) -> Vector2:
+	if frame_w >= 96:
+		return OFFSET_96
+	if frame_w >= 64:
+		return OFFSET_64
+	if frame_w >= 48:
+		return OFFSET_48
+	return Vector2.ZERO
+
+
+static func _manifest() -> Dictionary:
+	if not _manifest_cache.is_empty():
+		return _manifest_cache
+	if FileAccess.file_exists(MANIFEST_PATH):
+		var f := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
+		if f:
+			var parsed: Variant = JSON.parse_string(f.get_as_text())
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_manifest_cache = parsed
+	return _manifest_cache
+
+
+static func _anim_meta(anim_id: String) -> Dictionary:
+	## Look up fps/loop/frame_size from pack manifest; sensible defaults otherwise.
+	var man := _manifest()
+	var anims: Array = man.get("animations", [])
+	for entry in anims:
+		if str(entry.get("animation", "")) == anim_id:
+			return entry
+	return {}
+
+
+static func _frame_path(folder: String, prefix: String, anim: String, index: int) -> String:
+	if prefix == "chakra":
+		return "%s/chakra_%02d.png" % [folder, index]
+	return "%s/%s_%s_%02d.png" % [folder, prefix, anim, index]
+
+
+static func _load_anim_frames(folder: String, prefix: String, anim: String, count: int) -> Array:
+	var out: Array = []
+	for i in count:
+		var path := _frame_path(folder, prefix, anim, i)
+		var tex := load_texture(path)
+		if tex != null:
+			out.append(tex)
+	return out
+
+
+static func build_sprite_frames(art_key: String) -> SpriteFrames:
+	## art_key: player | clone | fodder | elite | boss_* | chakra | fx_*
+	if _frames_cache.has(art_key):
+		return _frames_cache[art_key]
+	var sf := SpriteFrames.new()
+	# Drop default "default" if present so smoke only sees pack anims.
+	if sf.has_animation(&"default"):
+		sf.remove_animation(&"default")
+	var spec := _art_spec(art_key)
+	var folder: String = spec.get("folder", "")
+	var prefix: String = spec.get("prefix", art_key)
+	var anims: Dictionary = spec.get("anims", {})
+	for anim_name in anims.keys():
+		var count: int = int(anims[anim_name])
+		var manifest_id := "%s_%s" % [prefix, anim_name] if prefix != "chakra" else "chakra"
+		if prefix.begins_with("fx") or art_key.begins_with("fx_"):
+			manifest_id = str(spec.get("manifest_prefix", prefix))
+			if anim_name != "play":
+				manifest_id = "%s" % prefix
+		var meta := _anim_meta(manifest_id if prefix != "chakra" else "chakra")
+		if meta.is_empty() and prefix.begins_with("boss"):
+			meta = _anim_meta("%s_%s" % [prefix, anim_name])
+		var frames := _load_anim_frames(folder, prefix, anim_name if prefix != "chakra" else "", count)
+		if prefix == "chakra":
+			frames = _load_anim_frames(folder, "chakra", "", count)
+		if frames.is_empty():
+			continue
+		var anim := StringName(anim_name)
+		sf.add_animation(anim)
+		var fps := float(meta.get("fps", 8))
+		# Idle/walk/pulse always loop in-game even if a sheet meta says otherwise.
+		var loop: bool = (str(anim_name) in ["idle", "walk", "pulse"]) or bool(meta.get("loop", false))
+		sf.set_animation_speed(anim, fps)
+		sf.set_animation_loop(anim, loop)
+		for tex in frames:
+			sf.add_frame(anim, tex)
+	_frames_cache[art_key] = sf
+	return sf
+
+
+static func build_fx_frames(fx_id: String) -> SpriteFrames:
+	## fx_id: hit_spark | slash_arc | aura_ring | heal_pulse | summon_poof
+	var key := "fx_%s" % fx_id
+	if _frames_cache.has(key):
+		return _frames_cache[key]
+	var sf := SpriteFrames.new()
+	if sf.has_animation(&"default"):
+		sf.remove_animation(&"default")
+	var folder := "res://assets/sprites/fx"
+	var meta := _anim_meta(fx_id)
+	var count := int(meta.get("frame_count", 4))
+	var frames: Array = []
+	for i in count:
+		var tex := load_texture("%s/%s_%02d.png" % [folder, fx_id, i])
+		if tex != null:
+			frames.append(tex)
+	if frames.is_empty():
+		_frames_cache[key] = sf
+		return sf
+	sf.add_animation(&"play")
+	sf.set_animation_speed(&"play", float(meta.get("fps", 12)))
+	# Aura ring loops under continuous fields; one-shots stay non-looping.
+	sf.set_animation_loop(&"play", fx_id == "aura_ring")
+	for tex in frames:
+		sf.add_frame(&"play", tex)
+	_frames_cache[key] = sf
+	return sf
+
+
+static func _art_spec(art_key: String) -> Dictionary:
+	match art_key:
+		"player":
+			return {
+				"folder": "res://assets/sprites/player",
+				"prefix": "player",
+				"anims": {"idle": 4, "walk": 4, "dash": 3, "cast": 4, "hurt": 2},
+				"size": 64,
+			}
+		"clone":
+			return {
+				"folder": "res://assets/sprites/summon",
+				"prefix": "clone",
+				"anims": {"idle": 4, "walk": 4},
+				"size": 64,
+			}
+		"fodder":
+			return {
+				"folder": "res://assets/sprites/enemies",
+				"prefix": "fodder",
+				"anims": {"idle": 4, "walk": 4, "attack": 3, "death": 3},
+				"size": 48,
+			}
+		"elite":
+			return {
+				"folder": "res://assets/sprites/enemies",
+				"prefix": "elite",
+				"anims": {"idle": 4, "walk": 4, "attack": 4, "death": 3},
+				"size": 64,
+			}
+		"chakra":
+			return {
+				"folder": "res://assets/sprites/pickups",
+				"prefix": "chakra",
+				"anims": {"pulse": 4},
+				"size": 32,
+			}
+		"boss_mist", "boss_mask", "boss_rooted":
+			return {
+				"folder": "res://assets/sprites/bosses",
+				"prefix": art_key,
+				"anims": {"idle": 4, "walk": 4, "attack": 4, "special": 4, "death": 4},
+				"size": 96,
+			}
+		"boss_generic":
+			# Pack stores Dream Guardian under enemies/ (not bosses/).
+			return {
+				"folder": "res://assets/sprites/enemies",
+				"prefix": "boss_generic",
+				"anims": {"idle": 4, "walk": 4, "attack": 4, "special": 4, "death": 4},
+				"size": 96,
+			}
+		_:
+			return {}
+
+
+static func art_key_for_enemy(role: String, enemy_id: String = "") -> String:
+	match role:
+		"elite":
+			return "elite"
+		"boss":
+			return boss_art_key(enemy_id)
+		_:
+			return "fodder"
+
+
+static func frame_size_for_art(art_key: String) -> int:
+	return int(_art_spec(art_key).get("size", 64))
+
+
 static func apply_sprite(sprite: Sprite2D, tex: Texture2D, display_radius: float) -> void:
-	## Centered sprite; art faces local -Y so rotation = facing.angle() + PI/2 matches polygons.
+	## Legacy static sprite helper (still used as texture fallback).
 	if sprite == null or tex == null:
 		return
 	sprite.texture = tex
 	sprite.centered = true
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var tw := float(tex.get_width())
 	var th := float(tex.get_height())
 	var longest := maxf(tw, th)
@@ -148,6 +387,49 @@ static func apply_sprite(sprite: Sprite2D, tex: Texture2D, display_radius: float
 		return
 	var scale := (display_radius * 2.0) / longest
 	sprite.scale = Vector2(scale, scale)
+	sprite.offset = pivot_offset_for_size(int(tw))
+
+
+static func apply_animated_sprite(
+	sprite: AnimatedSprite2D,
+	frames: SpriteFrames,
+	frame_size: int,
+	display_radius: float,
+	start_anim: StringName = &"idle"
+) -> void:
+	if sprite == null or frames == null:
+		return
+	sprite.sprite_frames = frames
+	sprite.centered = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.offset = pivot_offset_for_size(frame_size)
+	var longest := float(frame_size)
+	if longest <= 0.0:
+		return
+	var scale := (display_radius * 2.0) / longest
+	sprite.scale = Vector2(scale, scale)
+	if frames.has_animation(start_anim):
+		sprite.play(start_anim)
+	elif frames.get_animation_names().size() > 0:
+		sprite.play(frames.get_animation_names()[0])
+
+
+static func play_anim(sprite: AnimatedSprite2D, anim: StringName, fallback: StringName = &"idle") -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var sf := sprite.sprite_frames
+	var target := anim
+	if not sf.has_animation(target):
+		target = fallback
+	if not sf.has_animation(target):
+		return
+	if sprite.animation == target:
+		if sprite.is_playing():
+			return
+		# Keep last frame of a finished one-shot until state requests another anim.
+		if not sf.get_animation_loop(target):
+			return
+	sprite.play(target)
 
 
 static func make_unit_sprite(name: String, tex: Texture2D, display_radius: float) -> Sprite2D:
@@ -155,6 +437,29 @@ static func make_unit_sprite(name: String, tex: Texture2D, display_radius: float
 	s.name = name
 	apply_sprite(s, tex, display_radius)
 	return s
+
+
+static func make_animated_body(name: String, art_key: String, display_radius: float) -> AnimatedSprite2D:
+	var s := AnimatedSprite2D.new()
+	s.name = name
+	var spec := _art_spec(art_key)
+	var frames := build_sprite_frames(art_key)
+	var size := int(spec.get("size", 64))
+	var start := &"idle"
+	if art_key == "chakra":
+		start = &"pulse"
+	apply_animated_sprite(s, frames, size, display_radius, start)
+	return s
+
+
+static func sync_flip_h(sprite: CanvasItem, facing: Vector2) -> void:
+	## Pack faces +Y; mirror for left/right without rotating upright pixel art.
+	if sprite == null:
+		return
+	if sprite is AnimatedSprite2D:
+		(sprite as AnimatedSprite2D).flip_h = facing.x < -0.05
+	elif sprite is Sprite2D:
+		(sprite as Sprite2D).flip_h = facing.x < -0.05
 
 
 static func player_silhouette(radius: float) -> PackedVector2Array:

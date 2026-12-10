@@ -22,7 +22,7 @@ var _dash_cooldown_left: float = 0.0
 var _touch_cd: float = 0.0
 var _dash_cooldown: float = 1.5
 var _dash_gives_iframe: bool = true
-var _body: Sprite2D
+var _body: AnimatedSprite2D
 var _visor: Polygon2D
 var _sash: Polygon2D
 var _outline: Line2D
@@ -30,6 +30,8 @@ var _shadow: Polygon2D
 var _iframe_flash: float = 0.0
 var _slow_left: float = 0.0
 var _slow_mult: float = 1.0
+var _hurt_left: float = 0.0
+var _cast_left: float = 0.0
 
 
 func setup_from_config() -> void:
@@ -47,13 +49,9 @@ func _ready() -> void:
 	_shadow.z_index = -2
 	add_child(_shadow)
 
-	var tex := PlaceholderLook.player_texture()
-	_body = Sprite2D.new()
-	_body.name = "Body"
-	if tex != null:
-		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.PLAYER_SPRITE_RADIUS)
-	else:
-		# Fallback silhouette if asset missing (keeps smoke/dev playable).
+	_body = PlaceholderLook.make_animated_body("Body", "player", PlaceholderLook.PLAYER_SPRITE_RADIUS)
+	if _body.sprite_frames == null or _body.sprite_frames.get_animation_names().is_empty():
+		# Fallback silhouette if pack missing (keeps smoke/dev playable).
 		var poly := Polygon2D.new()
 		poly.name = "BodyPoly"
 		poly.polygon = PlaceholderLook.player_silhouette(RADIUS)
@@ -106,10 +104,13 @@ func _process(delta: float) -> void:
 		facing = input_dir
 
 	_sync_facing_visual()
+	_hurt_left = maxf(0.0, _hurt_left - delta)
+	_cast_left = maxf(0.0, _cast_left - delta)
 
 	if _dash_time_left > 0.0:
 		_dash_time_left -= delta
 		global_position += velocity * delta
+		_sync_anim(true)
 		if _dash_time_left <= 0.0:
 			velocity = Vector2.ZERO
 			if _iframe_flash <= 0.0:
@@ -118,6 +119,7 @@ func _process(delta: float) -> void:
 
 	velocity = input_dir * MOVE_SPEED * _slow_mult
 	global_position += velocity * delta
+	_sync_anim(input_dir.length_squared() > 0.0001)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -194,6 +196,8 @@ func _apply_damage(amount: float, from_contact: bool) -> void:
 	hp_changed.emit(RunState.hp, RunState.max_hp)
 	took_hit.emit(amount)
 	_iframe_flash = 0.25
+	_hurt_left = 0.28
+	PlaceholderLook.play_anim(_body, &"hurt", &"idle")
 	invulnerable = true
 	modulate = Color(1.0, 0.45, 0.45, 1.0)
 	get_tree().create_timer(0.25).timeout.connect(func() -> void:
@@ -212,10 +216,31 @@ func dash_cooldown_ratio() -> float:
 	return 1.0 - clampf(_dash_cooldown_left / _dash_cooldown, 0.0, 1.0)
 
 
+func notify_cast(duration: float = 0.28) -> void:
+	## AutoCast hook — play cast frames when a jutsu fires.
+	_cast_left = maxf(_cast_left, duration)
+	PlaceholderLook.play_anim(_body, &"cast", &"idle")
+
+
+func _sync_anim(moving: bool) -> void:
+	if _body == null:
+		return
+	if _dash_time_left > 0.0:
+		PlaceholderLook.play_anim(_body, &"dash", &"walk")
+	elif _hurt_left > 0.0:
+		PlaceholderLook.play_anim(_body, &"hurt", &"idle")
+	elif _cast_left > 0.0:
+		PlaceholderLook.play_anim(_body, &"cast", &"idle")
+	elif moving:
+		PlaceholderLook.play_anim(_body, &"walk", &"idle")
+	else:
+		PlaceholderLook.play_anim(_body, &"idle", &"idle")
+
+
 func _sync_facing_visual() -> void:
+	## Pixel pack faces +Y; flip horizontally instead of rotating the sheet.
+	PlaceholderLook.sync_flip_h(_body, facing)
 	var ang := facing.angle() + PI * 0.5
-	if _body:
-		_body.rotation = ang
 	if _outline:
 		_outline.rotation = ang
 	if _sash:

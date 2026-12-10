@@ -10,18 +10,14 @@ const MAGNET_SPEED := 280.0
 
 var active: bool = false
 var xp_value: float = 1.0
-var _body: Sprite2D
+var _body: AnimatedSprite2D
 var _core: Polygon2D
 var _spin: float = 0.0
 
 
 func _ready() -> void:
-	_body = Sprite2D.new()
-	_body.name = "Body"
-	var tex := PlaceholderLook.chakra_texture()
-	if tex != null:
-		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.CHAKRA_SPRITE_RADIUS)
-	else:
+	_body = PlaceholderLook.make_animated_body("Body", "chakra", PlaceholderLook.CHAKRA_SPRITE_RADIUS)
+	if _body.sprite_frames == null or _body.sprite_frames.get_animation_names().is_empty():
 		# Fallback hex if texture missing.
 		var poly := Polygon2D.new()
 		poly.name = "BodyPoly"
@@ -43,6 +39,7 @@ func activate(pos: Vector2, value: float) -> void:
 	active = true
 	visible = true
 	_spin = 0.0
+	PlaceholderLook.play_anim(_body, &"pulse", &"idle")
 
 
 func deactivate() -> void:
@@ -55,7 +52,9 @@ func tick_toward(player_pos: Vector2, delta: float) -> float:
 	if not active:
 		return 0.0
 	_spin += delta * 4.5
-	_body.rotation = _spin
+	# Pack already pulses; keep a light bob without spinning the pixel art hard.
+	if _body:
+		_body.position.y = sin(_spin * 2.0) * 1.5
 	if _core:
 		_core.rotation = -_spin * 1.4
 	var pulse := 0.85 + 0.15 * absf(sin(_spin * 2.0))

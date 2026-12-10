@@ -336,6 +336,13 @@ func _commit_attack(st: Dictionary, enemy: Node2D, attack: Dictionary) -> void:
 	st["aim"] = aim
 	st["origin"] = _origin_for_pattern(pattern, enemy, aim)
 	var kind := str(attack.get("kind", "R")).to_upper()
+	# Boss extras use "special" sheets; main kit + fodder/elite use "attack".
+	var use_special := bool(st.get("from_extra", false)) and str(enemy.role) == "boss"
+	if enemy.has_method("play_attack_anim"):
+		var anim_dur := 0.45
+		if kind == "C":
+			anim_dur = maxf(0.35, float(attack.get("telegraph_sec", 1.0)))
+		enemy.play_attack_anim(use_special, anim_dur)
 	if kind == "C":
 		var telegraph_sec := float(attack.get("telegraph_sec", 1.0))
 		st["phase"] = Phase.TELEGRAPH
@@ -449,6 +456,9 @@ func _enter_recovery(st: Dictionary) -> void:
 	st["phase"] = Phase.RECOVERY
 	st["timer"] = RECOVERY
 	attacks_resolved += 1
+	var enemy_node: Node2D = st.get("enemy")
+	if enemy_node and is_instance_valid(enemy_node) and enemy_node.has_method("clear_attack_anim"):
+		enemy_node.clear_attack_anim()
 	var attack: Dictionary = st.get("current", {})
 	var pattern := str(attack.get("pattern", ""))
 	if pattern in ["teleport", "fan", "pull", "meteor", "arena_half", "trap", "arena_shrink", "clone_shadow"]:

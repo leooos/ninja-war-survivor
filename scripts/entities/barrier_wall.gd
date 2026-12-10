@@ -1,6 +1,8 @@
 extends Node2D
 ## Pooled earth wall (barreira). Thin entity; AutoCast owns hit / push logic.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 var active: bool = false
 var damage: float = 0.0
 var length: float = 140.0
@@ -13,6 +15,7 @@ var hit_ids: Dictionary = {}
 var _tick_timer: float = 0.0
 var _body: Polygon2D
 var _rim: Polygon2D
+var _sprite: Sprite2D
 var _initial_life: float = 2.0
 
 
@@ -23,6 +26,15 @@ func _ready() -> void:
 	_rim = Polygon2D.new()
 	_rim.color = Color(0.72, 0.55, 0.28, 0.9)
 	add_child(_rim)
+	_sprite = Sprite2D.new()
+	_sprite.name = "BarrierSprite"
+	var tex := PlaceholderLook.load_texture(PlaceholderLook.TEX_FX_BARRIER)
+	if tex != null:
+		_sprite.texture = tex
+		_sprite.centered = true
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.z_index = 1
+	add_child(_sprite)
 	_rebuild_visual()
 	visible = false
 	set_process(false)
@@ -123,3 +135,13 @@ func _rebuild_visual() -> void:
 		Vector2(tip - 2.0, hw * 0.55),
 		Vector2(2.0, hw * 0.55),
 	])
+	if _sprite and _sprite.texture != null:
+		# Stretch barrier art along the wall segment; polygons stay as hit-readability fallback.
+		_sprite.position = Vector2(tip * 0.5, 0.0)
+		var tw := float(_sprite.texture.get_width())
+		var th := float(_sprite.texture.get_height())
+		if tw > 0.0 and th > 0.0:
+			_sprite.scale = Vector2(tip / tw, (hw * 2.0) / th)
+		_sprite.modulate = Color(1, 1, 1, 0.92)
+		_body.color.a = 0.2
+		_rim.color.a = 0.15
