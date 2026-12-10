@@ -33,18 +33,23 @@ print(f"ZIP magic OK: {magic!r}")
 PY
 
 # Recognizable APK entries (Godot template packs these).
+# Avoid `echo "$LISTING" | grep -q` under pipefail: large APK listings (animated pack)
+# make grep -q close the pipe early → SIGPIPE on echo → false "missing" failures.
 LISTING="$(unzip -l "$APK")"
-echo "$LISTING" | grep -Eq 'AndroidManifest\.xml' || {
+apk_has() {
+  grep -E "$1" <<<"$LISTING" >/dev/null
+}
+apk_has 'AndroidManifest\.xml' || {
   echo "APK missing AndroidManifest.xml" >&2
-  echo "$LISTING" | head -40 >&2 || true
+  head -40 <<<"$LISTING" >&2 || true
   exit 1
 }
-echo "$LISTING" | grep -Eq 'classes\.dex' || {
+apk_has 'classes\.dex' || {
   echo "APK missing classes.dex" >&2
   exit 1
 }
 # Native libs from Godot android_debug template (arm64-v8a for our preset).
-echo "$LISTING" | grep -Eq 'lib/.+/libgodot_android\.so|lib/.+/libgodot\.so' || {
+apk_has 'lib/.+/libgodot_android\.so|lib/.+/libgodot\.so' || {
   echo "APK missing Godot native library under lib/" >&2
   exit 1
 }
