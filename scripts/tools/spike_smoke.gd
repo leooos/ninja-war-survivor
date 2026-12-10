@@ -648,8 +648,18 @@ func _run() -> void:
 		push_error("spike_smoke: player sash/outline layers missing")
 		quit(1)
 		return
-	if not (player_body is Sprite2D) or (player_body as Sprite2D).texture == null:
-		push_error("spike_smoke: player Body should be Sprite2D with MVP texture")
+	if not (player_body is AnimatedSprite2D):
+		push_error("spike_smoke: player Body should be AnimatedSprite2D")
+		quit(1)
+		return
+	var player_anim := player_body as AnimatedSprite2D
+	if player_anim.sprite_frames == null or not player_anim.sprite_frames.has_animation(&"idle") \
+			or not player_anim.sprite_frames.has_animation(&"walk"):
+		push_error("spike_smoke: player Body missing idle/walk SpriteFrames")
+		quit(1)
+		return
+	if player_anim.sprite_frames.get_frame_count(&"idle") < 1:
+		push_error("spike_smoke: player idle animation has no frames")
 		quit(1)
 		return
 	var arena: Node = run.get_node_or_null("World/Arena")
@@ -672,18 +682,42 @@ func _run() -> void:
 		return
 	for asset_path in [
 		Look.TEX_PLAYER, Look.TEX_FODDER, Look.TEX_ELITE, Look.TEX_BOSS,
+		Look.TEX_BOSS_MIST, Look.TEX_BOSS_MASK, Look.TEX_BOSS_ROOTED, Look.TEX_CLONE,
 		Look.TEX_CHAKRA, Look.TEX_GROUND_CAMPO, Look.TEX_GROUND_MIST, Look.TEX_GROUND_EMBER,
+		Look.TEX_GROUND_WOOD, Look.TEX_FX_HIT, Look.TEX_FX_AURA, Look.TEX_FX_HEAL,
+		Look.TEX_FX_POOF, Look.TEX_FX_BARRIER,
 	]:
 		if not ResourceLoader.exists(asset_path):
-			push_error("spike_smoke: MVP art asset missing: %s" % asset_path)
+			push_error("spike_smoke: animated pack asset missing: %s" % asset_path)
 			quit(1)
 			return
+	if not FileAccess.file_exists(Look.MANIFEST_PATH):
+		push_error("spike_smoke: sprite pack manifest missing: %s" % Look.MANIFEST_PATH)
+		quit(1)
+		return
 	if Look.role_texture_path("fodder") == Look.role_texture_path("elite"):
 		push_error("spike_smoke: fodder/elite sprite paths should differ")
 		quit(1)
 		return
 	if Look.role_texture_path("elite") == Look.role_texture_path("boss"):
 		push_error("spike_smoke: elite/boss sprite paths should differ")
+		quit(1)
+		return
+	if Look.boss_art_key("zabuza") != "boss_mist" or Look.boss_art_key("obito_mascarado") != "boss_mask" \
+			or Look.boss_art_key("madara") != "boss_rooted" or Look.boss_art_key("other") != "boss_generic":
+		push_error("spike_smoke: boss art key mapping mismatch")
+		quit(1)
+		return
+	if Look.boss_texture_path("zabuza") == Look.boss_texture_path("madara"):
+		push_error("spike_smoke: zabuza/madara boss textures should differ")
+		quit(1)
+		return
+	if Look.ground_texture_path("raizes_arvore") != Look.TEX_GROUND_WOOD:
+		push_error("spike_smoke: raizes_arvore should use ground_wood tile")
+		quit(1)
+		return
+	if Look.ground_texture_path("madara_final") != Look.TEX_GROUND_EMBER:
+		push_error("spike_smoke: madara_final should use ground_ember tile")
 		quit(1)
 		return
 	if Look.role_color("fodder") == Look.role_color("elite"):
@@ -700,10 +734,31 @@ func _run() -> void:
 		quit(1)
 		return
 	if Look.player_texture() == null or Look.enemy_texture("boss") == null or Look.chakra_texture() == null:
-		push_error("spike_smoke: MVP sprite textures failed to load")
+		push_error("spike_smoke: animated pack textures failed to load")
 		quit(1)
 		return
-	print("spike_smoke: MVP art pack + audio OK")
+	# SpriteFrames must actually build (no silent empty fallback).
+	for art_key in ["player", "fodder", "elite", "boss_mist", "boss_mask", "boss_rooted", "boss_generic", "clone", "chakra"]:
+		var frames = Look.build_sprite_frames(art_key)
+		if frames == null or frames.get_animation_names().is_empty():
+			push_error("spike_smoke: SpriteFrames empty for %s" % art_key)
+			quit(1)
+			return
+		if art_key != "chakra" and not frames.has_animation(&"idle"):
+			push_error("spike_smoke: %s missing idle anim" % art_key)
+			quit(1)
+			return
+		if art_key == "chakra" and not frames.has_animation(&"pulse"):
+			push_error("spike_smoke: chakra missing pulse anim")
+			quit(1)
+			return
+	for fx_id in ["hit_spark", "slash_arc", "aura_ring", "heal_pulse", "summon_poof"]:
+		var fx_frames = Look.build_fx_frames(fx_id)
+		if fx_frames == null or not fx_frames.has_animation(&"play") or fx_frames.get_frame_count(&"play") < 1:
+			push_error("spike_smoke: FX SpriteFrames missing for %s" % fx_id)
+			quit(1)
+			return
+	print("spike_smoke: animated Godot pack + audio OK")
 
 	# Enemy attacks R/C: telegraph → hit, then invulnerable dodge.
 	var player: Node2D = run.get_node_or_null("World/Player")

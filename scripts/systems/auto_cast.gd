@@ -200,6 +200,8 @@ func _cast(slot: Dictionary) -> void:
 			audio_bus.play_summon()
 	elif audio_bus and audio_bus.has_method("play_cast"):
 		audio_bus.play_cast()
+	if player and player.has_method("notify_cast"):
+		player.notify_cast(0.28)
 
 	match id:
 		"kunai_barrage":

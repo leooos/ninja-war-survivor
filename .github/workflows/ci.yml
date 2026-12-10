@@ -48,14 +48,21 @@ jobs:
             scripts/entities/attack_hazard.gd \
             scripts/entities/pickup.gd \
             scripts/systems/placeholder_look.gd \
-            assets/sprites/player.png \
-            assets/sprites/enemy_fodder.png \
-            assets/sprites/enemy_elite.png \
-            assets/sprites/enemy_boss.png \
-            assets/sprites/chakra_pickup.png \
+            assets/sprites/player/player_idle_00.png \
+            assets/sprites/enemies/fodder_idle_00.png \
+            assets/sprites/enemies/elite_idle_00.png \
+            assets/sprites/enemies/boss_generic_idle_00.png \
+            assets/sprites/bosses/boss_mist_idle_00.png \
+            assets/sprites/bosses/boss_mask_idle_00.png \
+            assets/sprites/bosses/boss_rooted_idle_00.png \
+            assets/sprites/summon/clone_idle_00.png \
+            assets/sprites/pickups/chakra_00.png \
+            assets/sprites/fx/hit_spark_00.png \
             assets/tiles/ground_campo.png \
             assets/tiles/ground_mist.png \
             assets/tiles/ground_ember.png \
+            assets/tiles/ground_wood.png \
+            assets/sprite_pack_manifest.json \
             scripts/ui/hud.gd \
             scripts/ui/level_up.gd \
             scripts/ui/virtual_controls.gd \

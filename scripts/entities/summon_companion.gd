@@ -14,16 +14,17 @@ var tick_interval: float = 0.22
 var hit_ids: Dictionary = {}
 var _tick_timer: float = 0.0
 var _initial_life: float = 4.0
-var _body: Sprite2D
+var _body: AnimatedSprite2D
 var _visor: Polygon2D
 var _outline: Line2D
+var _poof: AnimatedSprite2D
 var _tint: Color = Color(0.55, 0.72, 0.95, 0.72)
 var _scale_mul: float = 1.0
+var _facing: Vector2 = Vector2.RIGHT
 
 
 func _ready() -> void:
-	_body = Sprite2D.new()
-	_body.name = "Body"
+	_body = PlaceholderLook.make_animated_body("Body", "clone", PlaceholderLook.PLAYER_SPRITE_RADIUS * 0.85)
 	add_child(_body)
 	_outline = Line2D.new()
 	_outline.name = "Outline"
@@ -34,6 +35,14 @@ func _ready() -> void:
 	_visor = Polygon2D.new()
 	_visor.name = "Visor"
 	add_child(_visor)
+	_poof = AnimatedSprite2D.new()
+	_poof.name = "SummonPoof"
+	_poof.sprite_frames = PlaceholderLook.build_fx_frames("summon_poof")
+	_poof.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_poof.centered = true
+	_poof.z_index = 2
+	_poof.visible = false
+	add_child(_poof)
 	_rebuild_visual()
 	visible = false
 	set_process(false)
@@ -66,6 +75,7 @@ func activate(
 	_rebuild_visual()
 	active = true
 	visible = true
+	_play_poof()
 
 
 func deactivate() -> void:
@@ -73,6 +83,8 @@ func deactivate() -> void:
 	visible = false
 	hit_ids.clear()
 	slam_on_spawn = false
+	if _poof:
+		_poof.visible = false
 
 
 func tick(delta: float, toward: Vector2) -> bool:
@@ -82,10 +94,15 @@ func tick(delta: float, toward: Vector2) -> bool:
 	if lifetime <= 0.0:
 		deactivate()
 		return false
-	if toward != Vector2.ZERO and move_speed > 0.0:
+	var moving := toward != Vector2.ZERO and move_speed > 0.0
+	if moving:
 		var step := toward.normalized() * move_speed * delta
 		global_position += step
-		rotation = toward.angle() + PI * 0.5
+		_facing = toward.normalized()
+		PlaceholderLook.sync_flip_h(_body, _facing)
+		PlaceholderLook.play_anim(_body, &"walk", &"idle")
+	else:
+		PlaceholderLook.play_anim(_body, &"idle", &"idle")
 	_tick_timer -= delta
 	var fade := clampf(lifetime / _initial_life, 0.25, 1.0)
 	_body.modulate = Color(_tint.r, _tint.g, _tint.b, 0.35 + 0.45 * fade)
@@ -114,13 +131,28 @@ func clear_hits() -> void:
 	hit_ids.clear()
 
 
+func _play_poof() -> void:
+	if _poof == null or _poof.sprite_frames == null:
+		return
+	if not _poof.sprite_frames.has_animation(&"play"):
+		return
+	_poof.visible = true
+	_poof.scale = Vector2(_scale_mul, _scale_mul)
+	_poof.play(&"play")
+	_poof.animation_finished.connect(func() -> void:
+		if is_instance_valid(_poof):
+			_poof.visible = false
+	, CONNECT_ONE_SHOT)
+
+
 func _rebuild_visual() -> void:
 	var r := 11.0 * _scale_mul
-	# Player sprite tinted translucent — reads as ally clone, not a full player.
-	var tex := PlaceholderLook.player_texture()
-	if tex != null:
-		PlaceholderLook.apply_sprite(_body, tex, PlaceholderLook.PLAYER_SPRITE_RADIUS * 0.85 * _scale_mul)
-		_body.modulate = _tint
+	var frames := PlaceholderLook.build_sprite_frames("clone")
+	var size := PlaceholderLook.frame_size_for_art("clone")
+	PlaceholderLook.apply_animated_sprite(
+		_body, frames, size, PlaceholderLook.PLAYER_SPRITE_RADIUS * 0.85 * _scale_mul, &"idle"
+	)
+	_body.modulate = _tint
 	if _outline:
 		_outline.points = PlaceholderLook.player_silhouette(r)
 		_outline.default_color = Color(_tint.r * 0.2, _tint.g * 0.25, _tint.b * 0.35, 0.55)

@@ -1,6 +1,8 @@
 extends Node
 ## Hit resolution, player contact, death → chakra pickup, XP / level-up signal.
 
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
+
 signal level_up(new_level: int)
 signal player_defeated
 signal chakra_gained(total_xp: float, level: int)
@@ -17,6 +19,7 @@ var _xp_to_next: float = XP_PER_LEVEL_BASE
 var _xp_per_kill: float = XP_PER_KILL
 var _xp_level_base: float = XP_PER_LEVEL_BASE
 var _xp_level_growth: float = XP_PER_LEVEL_GROWTH
+var _hit_fx_frames: SpriteFrames
 
 
 func setup(p_player: Node2D, p_swarm: Node) -> void:
@@ -53,6 +56,7 @@ func apply_attack_damage(amount: float) -> void:
 func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -> bool:
 	if enemy == null or not enemy.alive:
 		return false
+	_spawn_hit_spark(enemy.global_position)
 	var killed: bool = enemy.take_damage(amount)
 	if audio_bus and audio_bus.has_method("play_hit_enemy"):
 		audio_bus.play_hit_enemy(killed)
@@ -61,6 +65,31 @@ func hit_enemy(enemy: Node2D, amount: float, from_pos: Vector2 = Vector2.ZERO) -
 		swarm.notify_enemy_killed(enemy)
 		swarm.spawn_pickup(drop_pos, _xp_per_kill)
 	return killed
+
+
+func _spawn_hit_spark(at: Vector2) -> void:
+	## Cheap one-shot FX; fails soft if pack frames are missing.
+	if _hit_fx_frames == null:
+		_hit_fx_frames = PlaceholderLook.build_fx_frames("hit_spark")
+	if _hit_fx_frames == null or not _hit_fx_frames.has_animation(&"play"):
+		return
+	var parent: Node = player.get_parent() if player != null else null
+	if parent == null:
+		parent = get_parent()
+	if parent == null:
+		return
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = _hit_fx_frames
+	fx.centered = true
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.z_index = 12
+	parent.add_child(fx)
+	fx.global_position = at
+	fx.play(&"play")
+	fx.animation_finished.connect(func() -> void:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	, CONNECT_ONE_SHOT)
 
 
 func on_chakra_collected(amount: float) -> void:

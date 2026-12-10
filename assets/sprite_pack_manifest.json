@@ -1,0 +1,1016 @@
+{
+  "version": 1,
+  "style": "pixel art, top-down 3/4, facing +Y (down)",
+  "palette": "palette.hex",
+  "animations": [
+    {
+      "animation": "boss_mask_attack",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mask_attack_00.png",
+        "assets/sprites/bosses/boss_mask_attack_01.png",
+        "assets/sprites/bosses/boss_mask_attack_02.png",
+        "assets/sprites/bosses/boss_mask_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mask_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mask_death",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mask_death_00.png",
+        "assets/sprites/bosses/boss_mask_death_01.png",
+        "assets/sprites/bosses/boss_mask_death_02.png",
+        "assets/sprites/bosses/boss_mask_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mask_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mask_idle",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mask_idle_00.png",
+        "assets/sprites/bosses/boss_mask_idle_01.png",
+        "assets/sprites/bosses/boss_mask_idle_02.png",
+        "assets/sprites/bosses/boss_mask_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_mask_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mask_special",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mask_special_00.png",
+        "assets/sprites/bosses/boss_mask_special_01.png",
+        "assets/sprites/bosses/boss_mask_special_02.png",
+        "assets/sprites/bosses/boss_mask_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mask_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mask_walk",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mask_walk_00.png",
+        "assets/sprites/bosses/boss_mask_walk_01.png",
+        "assets/sprites/bosses/boss_mask_walk_02.png",
+        "assets/sprites/bosses/boss_mask_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/boss_mask_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mist_attack",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mist_attack_00.png",
+        "assets/sprites/bosses/boss_mist_attack_01.png",
+        "assets/sprites/bosses/boss_mist_attack_02.png",
+        "assets/sprites/bosses/boss_mist_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mist_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mist_death",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mist_death_00.png",
+        "assets/sprites/bosses/boss_mist_death_01.png",
+        "assets/sprites/bosses/boss_mist_death_02.png",
+        "assets/sprites/bosses/boss_mist_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mist_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mist_idle",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mist_idle_00.png",
+        "assets/sprites/bosses/boss_mist_idle_01.png",
+        "assets/sprites/bosses/boss_mist_idle_02.png",
+        "assets/sprites/bosses/boss_mist_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_mist_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mist_special",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mist_special_00.png",
+        "assets/sprites/bosses/boss_mist_special_01.png",
+        "assets/sprites/bosses/boss_mist_special_02.png",
+        "assets/sprites/bosses/boss_mist_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/boss_mist_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_mist_walk",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_mist_walk_00.png",
+        "assets/sprites/bosses/boss_mist_walk_01.png",
+        "assets/sprites/bosses/boss_mist_walk_02.png",
+        "assets/sprites/bosses/boss_mist_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/boss_mist_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_rooted_attack",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_rooted_attack_00.png",
+        "assets/sprites/bosses/boss_rooted_attack_01.png",
+        "assets/sprites/bosses/boss_rooted_attack_02.png",
+        "assets/sprites/bosses/boss_rooted_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_rooted_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_rooted_death",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_rooted_death_00.png",
+        "assets/sprites/bosses/boss_rooted_death_01.png",
+        "assets/sprites/bosses/boss_rooted_death_02.png",
+        "assets/sprites/bosses/boss_rooted_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_rooted_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_rooted_idle",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_rooted_idle_00.png",
+        "assets/sprites/bosses/boss_rooted_idle_01.png",
+        "assets/sprites/bosses/boss_rooted_idle_02.png",
+        "assets/sprites/bosses/boss_rooted_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_rooted_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_rooted_special",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_rooted_special_00.png",
+        "assets/sprites/bosses/boss_rooted_special_01.png",
+        "assets/sprites/bosses/boss_rooted_special_02.png",
+        "assets/sprites/bosses/boss_rooted_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/boss_rooted_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_rooted_walk",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_rooted_walk_00.png",
+        "assets/sprites/bosses/boss_rooted_walk_01.png",
+        "assets/sprites/bosses/boss_rooted_walk_02.png",
+        "assets/sprites/bosses/boss_rooted_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/boss_rooted_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_generic_attack",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/boss_generic_attack_00.png",
+        "assets/sprites/enemies/boss_generic_attack_01.png",
+        "assets/sprites/enemies/boss_generic_attack_02.png",
+        "assets/sprites/enemies/boss_generic_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_generic_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_generic_death",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/boss_generic_death_00.png",
+        "assets/sprites/enemies/boss_generic_death_01.png",
+        "assets/sprites/enemies/boss_generic_death_02.png",
+        "assets/sprites/enemies/boss_generic_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_generic_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_generic_idle",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/boss_generic_idle_00.png",
+        "assets/sprites/enemies/boss_generic_idle_01.png",
+        "assets/sprites/enemies/boss_generic_idle_02.png",
+        "assets/sprites/enemies/boss_generic_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_generic_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_generic_special",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/boss_generic_special_00.png",
+        "assets/sprites/enemies/boss_generic_special_01.png",
+        "assets/sprites/enemies/boss_generic_special_02.png",
+        "assets/sprites/enemies/boss_generic_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/boss_generic_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_generic_walk",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/boss_generic_walk_00.png",
+        "assets/sprites/enemies/boss_generic_walk_01.png",
+        "assets/sprites/enemies/boss_generic_walk_02.png",
+        "assets/sprites/enemies/boss_generic_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/boss_generic_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "elite_attack",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/elite_attack_00.png",
+        "assets/sprites/enemies/elite_attack_01.png",
+        "assets/sprites/enemies/elite_attack_02.png",
+        "assets/sprites/enemies/elite_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/elite_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "elite_death",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/elite_death_00.png",
+        "assets/sprites/enemies/elite_death_01.png",
+        "assets/sprites/enemies/elite_death_02.png"
+      ],
+      "frame_count": 3,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/elite_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "elite_idle",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/elite_idle_00.png",
+        "assets/sprites/enemies/elite_idle_01.png",
+        "assets/sprites/enemies/elite_idle_02.png",
+        "assets/sprites/enemies/elite_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/elite_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "elite_walk",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/elite_walk_00.png",
+        "assets/sprites/enemies/elite_walk_01.png",
+        "assets/sprites/enemies/elite_walk_02.png",
+        "assets/sprites/enemies/elite_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/elite_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "fodder_attack",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/fodder_attack_00.png",
+        "assets/sprites/enemies/fodder_attack_01.png",
+        "assets/sprites/enemies/fodder_attack_02.png"
+      ],
+      "frame_count": 3,
+      "frame_size": [
+        48,
+        48
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/fodder_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "fodder_death",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/fodder_death_00.png",
+        "assets/sprites/enemies/fodder_death_01.png",
+        "assets/sprites/enemies/fodder_death_02.png"
+      ],
+      "frame_count": 3,
+      "frame_size": [
+        48,
+        48
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/fodder_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "fodder_idle",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/fodder_idle_00.png",
+        "assets/sprites/enemies/fodder_idle_01.png",
+        "assets/sprites/enemies/fodder_idle_02.png",
+        "assets/sprites/enemies/fodder_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        48,
+        48
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/fodder_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "fodder_walk",
+      "folder": "assets/sprites/enemies",
+      "frames": [
+        "assets/sprites/enemies/fodder_walk_00.png",
+        "assets/sprites/enemies/fodder_walk_01.png",
+        "assets/sprites/enemies/fodder_walk_02.png",
+        "assets/sprites/enemies/fodder_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        48,
+        48
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/fodder_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "aura_ring",
+      "folder": "assets/sprites/fx",
+      "frames": [
+        "assets/sprites/fx/aura_ring_00.png",
+        "assets/sprites/fx/aura_ring_01.png",
+        "assets/sprites/fx/aura_ring_02.png",
+        "assets/sprites/fx/aura_ring_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/aura_ring.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "heal_pulse",
+      "folder": "assets/sprites/fx",
+      "frames": [
+        "assets/sprites/fx/heal_pulse_00.png",
+        "assets/sprites/fx/heal_pulse_01.png",
+        "assets/sprites/fx/heal_pulse_02.png",
+        "assets/sprites/fx/heal_pulse_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/heal_pulse.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "hit_spark",
+      "folder": "assets/sprites/fx",
+      "frames": [
+        "assets/sprites/fx/hit_spark_00.png",
+        "assets/sprites/fx/hit_spark_01.png",
+        "assets/sprites/fx/hit_spark_02.png",
+        "assets/sprites/fx/hit_spark_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/hit_spark.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "slash_arc",
+      "folder": "assets/sprites/fx",
+      "frames": [
+        "assets/sprites/fx/slash_arc_00.png",
+        "assets/sprites/fx/slash_arc_01.png",
+        "assets/sprites/fx/slash_arc_02.png",
+        "assets/sprites/fx/slash_arc_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/slash_arc.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "summon_poof",
+      "folder": "assets/sprites/fx",
+      "frames": [
+        "assets/sprites/fx/summon_poof_00.png",
+        "assets/sprites/fx/summon_poof_01.png",
+        "assets/sprites/fx/summon_poof_02.png",
+        "assets/sprites/fx/summon_poof_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/summon_poof.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "chakra",
+      "folder": "assets/sprites/pickups",
+      "frames": [
+        "assets/sprites/pickups/chakra_00.png",
+        "assets/sprites/pickups/chakra_01.png",
+        "assets/sprites/pickups/chakra_02.png",
+        "assets/sprites/pickups/chakra_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        32,
+        32
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/chakra.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "player_cast",
+      "folder": "assets/sprites/player",
+      "frames": [
+        "assets/sprites/player/player_cast_00.png",
+        "assets/sprites/player/player_cast_01.png",
+        "assets/sprites/player/player_cast_02.png",
+        "assets/sprites/player/player_cast_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/player_cast.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "player_dash",
+      "folder": "assets/sprites/player",
+      "frames": [
+        "assets/sprites/player/player_dash_00.png",
+        "assets/sprites/player/player_dash_01.png",
+        "assets/sprites/player/player_dash_02.png"
+      ],
+      "frame_count": 3,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/player_dash.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "player_hurt",
+      "folder": "assets/sprites/player",
+      "frames": [
+        "assets/sprites/player/player_hurt_00.png",
+        "assets/sprites/player/player_hurt_01.png"
+      ],
+      "frame_count": 2,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 12,
+      "loop": false,
+      "sheet": "assets/sheets/player_hurt.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "player_idle",
+      "folder": "assets/sprites/player",
+      "frames": [
+        "assets/sprites/player/player_idle_00.png",
+        "assets/sprites/player/player_idle_01.png",
+        "assets/sprites/player/player_idle_02.png",
+        "assets/sprites/player/player_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/player_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "player_walk",
+      "folder": "assets/sprites/player",
+      "frames": [
+        "assets/sprites/player/player_walk_00.png",
+        "assets/sprites/player/player_walk_01.png",
+        "assets/sprites/player/player_walk_02.png",
+        "assets/sprites/player/player_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/player_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "clone_idle",
+      "folder": "assets/sprites/summon",
+      "frames": [
+        "assets/sprites/summon/clone_idle_00.png",
+        "assets/sprites/summon/clone_idle_01.png",
+        "assets/sprites/summon/clone_idle_02.png",
+        "assets/sprites/summon/clone_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/clone_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "clone_walk",
+      "folder": "assets/sprites/summon",
+      "frames": [
+        "assets/sprites/summon/clone_walk_00.png",
+        "assets/sprites/summon/clone_walk_01.png",
+        "assets/sprites/summon/clone_walk_02.png",
+        "assets/sprites/summon/clone_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        64,
+        64
+      ],
+      "fps": 10,
+      "loop": true,
+      "sheet": "assets/sheets/clone_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    }
+  ],
+  "static": [
+    {
+      "name": "barrier_wall",
+      "file": "assets/sprites/fx/barrier_wall.png",
+      "size": [
+        96,
+        96
+      ]
+    },
+    {
+      "name": "telegraph_circle",
+      "file": "assets/sprites/fx/telegraph_circle.png",
+      "size": [
+        96,
+        96
+      ]
+    },
+    {
+      "name": "telegraph_cone",
+      "file": "assets/sprites/fx/telegraph_cone.png",
+      "size": [
+        96,
+        96
+      ]
+    },
+    {
+      "name": "telegraph_line",
+      "file": "assets/sprites/fx/telegraph_line.png",
+      "size": [
+        96,
+        96
+      ]
+    }
+  ],
+  "tiles": [
+    {
+      "name": "ground_campo",
+      "file": "assets/tiles/ground_campo.png",
+      "size": [
+        128,
+        128
+      ],
+      "seamless": true
+    },
+    {
+      "name": "ground_ember",
+      "file": "assets/tiles/ground_ember.png",
+      "size": [
+        128,
+        128
+      ],
+      "seamless": true
+    },
+    {
+      "name": "ground_mist",
+      "file": "assets/tiles/ground_mist.png",
+      "size": [
+        128,
+        128
+      ],
+      "seamless": true
+    },
+    {
+      "name": "ground_wood",
+      "file": "assets/tiles/ground_wood.png",
+      "size": [
+        128,
+        128
+      ],
+      "seamless": true
+    }
+  ]
+}
