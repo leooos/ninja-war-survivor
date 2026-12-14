@@ -38,6 +38,8 @@ const TEX_BOSS := "res://assets/sprites/enemies/boss_generic_idle_00.png"
 const TEX_BOSS_MIST := "res://assets/sprites/bosses/boss_mist_idle_00.png"
 const TEX_BOSS_MASK := "res://assets/sprites/bosses/boss_mask_idle_00.png"
 const TEX_BOSS_ROOTED := "res://assets/sprites/bosses/boss_rooted_idle_00.png"
+const TEX_BOSS_MADARA := "res://assets/sprites/bosses/boss_madara_idle_00.png"
+const TEX_BOSS_MADARA_DIVINA := "res://assets/sprites/bosses/boss_madara_divina_idle_00.png"
 const TEX_CHAKRA := "res://assets/sprites/pickups/chakra_00.png"
 const TEX_CLONE := "res://assets/sprites/summon/clone_idle_00.png"
 const TEX_GROUND_CAMPO := "res://assets/tiles/ground_campo.png"
@@ -124,16 +126,23 @@ static func role_texture_path(role: String) -> String:
 
 
 static func boss_art_key(enemy_id: String) -> String:
-	## MVP boss id → pack sheet family (Madara reuses rooted / giant-zetsu sheets).
+	## MVP boss id → pack sheet family. Madara uses concept-adapted boss_madara frames.
 	match str(enemy_id):
 		"zabuza":
 			return "boss_mist"
 		"obito_mascarado":
 			return "boss_mask"
 		"madara":
-			return "boss_rooted"
+			return "boss_madara"
 		_:
 			return "boss_generic"
+
+
+static func boss_phase_art_key(enemy_id: String, phase_id: String = "") -> String:
+	## Madara divina phase swaps to Six-Paths concept frames.
+	if str(enemy_id) == "madara" and str(phase_id) == "divina":
+		return "boss_madara_divina"
+	return boss_art_key(enemy_id)
 
 
 static func boss_texture_path(enemy_id: String) -> String:
@@ -142,6 +151,8 @@ static func boss_texture_path(enemy_id: String) -> String:
 			return TEX_BOSS_MIST
 		"boss_mask":
 			return TEX_BOSS_MASK
+		"boss_madara":
+			return TEX_BOSS_MADARA
 		"boss_rooted":
 			return TEX_BOSS_ROOTED
 		_:
@@ -340,7 +351,7 @@ static func _art_spec(art_key: String) -> Dictionary:
 				"anims": {"pulse": 4},
 				"size": 32,
 			}
-		"boss_mist", "boss_mask", "boss_rooted":
+		"boss_mist", "boss_mask", "boss_rooted", "boss_madara", "boss_madara_divina":
 			return {
 				"folder": "res://assets/sprites/bosses",
 				"prefix": art_key,
@@ -693,3 +704,27 @@ static func hazard_forest_fill(fade: float) -> Color:
 	var c := HAZARD_FOREST_FILL
 	c.a = 0.26 + 0.34 * fade
 	return c
+
+
+static func spawn_slash_fx(parent: Node, at: Vector2, aim: Vector2 = Vector2.RIGHT, scale_mul: float = 1.0) -> void:
+	## One-shot slash_arc at a world position (melee/arc resolve + AutoCast helpers).
+	if parent == null:
+		return
+	var frames := build_fx_frames("slash_arc")
+	if frames == null or not frames.has_animation(&"play"):
+		return
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = frames
+	fx.centered = true
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.z_index = 12
+	fx.scale = Vector2(scale_mul, scale_mul)
+	var dir := aim if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	fx.rotation = dir.angle()
+	parent.add_child(fx)
+	fx.global_position = at
+	fx.play(&"play")
+	fx.animation_finished.connect(func() -> void:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	, CONNECT_ONE_SHOT)

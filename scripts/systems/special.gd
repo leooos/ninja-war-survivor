@@ -1,5 +1,7 @@
 extends Node
 ## Especial bar: chakra charge → transform stub (canon only, arch C).
+## Visuals: player cast pose + pack aura_ring (modulated); Kurama pulses spawn heal_pulse FX.
+## Dedicated costume/transform SpriteFrames are missing from the pack — see sprite-pack-readme.
 
 signal activated(transform_id: String, transform_name: String)
 signal ended(transform_id: String)
@@ -9,6 +11,9 @@ const SAGE_DAMAGE_MULT := 1.55
 const KURAMA_PULSE_RADIUS := 72.0
 const KURAMA_PULSE_INTERVAL := 0.45
 const KURAMA_PULSE_DAMAGE := 14.0
+const AURA_BASE_RADIUS := 48.0
+
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
 var player: Node2D
 var swarm: Node
@@ -17,7 +22,8 @@ var _active: bool = false
 var _time_left: float = 0.0
 var _transform: Dictionary = {}
 var _kurama_timer: float = 0.0
-var _visual: Polygon2D
+var _aura: AnimatedSprite2D
+var _pulse_fx_frames: SpriteFrames
 var activations: int = 0
 
 
@@ -61,6 +67,8 @@ func try_activate() -> bool:
 	_kurama_timer = 0.15
 	RunState.special_charge = 0.0
 	_apply_stub_start()
+	_play_activate_fx()
+	_sync_visual_active()
 	activations += 1
 	activated.emit(str(pick.get("id", "")), str(pick.get("name", "")))
 	return true
@@ -100,6 +108,13 @@ func _apply_stub_start() -> void:
 			RunState.damage_multiplier = 1.35
 
 
+func _play_activate_fx() -> void:
+	## Cast pose + brief heal_pulse bloom; aura_ring loops for the duration.
+	if player != null and player.has_method("notify_cast"):
+		player.notify_cast(0.45)
+	_spawn_pulse_fx(Color(1, 1, 1, 1), 1.15)
+
+
 func _tick_stub(delta: float) -> void:
 	var id := str(_transform.get("id", ""))
 	if id != "modo_kurama":
@@ -110,6 +125,7 @@ func _tick_stub(delta: float) -> void:
 	if _kurama_timer > 0.0:
 		return
 	_kurama_timer = KURAMA_PULSE_INTERVAL
+	_spawn_pulse_fx(Color(1.0, 0.55, 0.2, 1.0), KURAMA_PULSE_RADIUS / 48.0)
 	var hits: Array = swarm.enemies_near(player.global_position, KURAMA_PULSE_RADIUS)
 	for enemy in hits:
 		damage_system.hit_enemy(enemy, KURAMA_PULSE_DAMAGE * RunState.damage_multiplier, player.global_position)
@@ -128,34 +144,72 @@ func _end() -> void:
 func _ensure_visual() -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	if _visual != null and is_instance_valid(_visual):
+	if _aura != null and is_instance_valid(_aura):
 		return
-	_visual = Polygon2D.new()
-	_visual.name = "SpecialAura"
-	_visual.z_index = -1
-	_visual.visible = false
-	var pts := PackedVector2Array()
-	for i in 18:
-		var ang := TAU * float(i) / 18.0
-		pts.append(Vector2(cos(ang), sin(ang)) * 28.0)
-	_visual.polygon = pts
-	_visual.color = Color(0.95, 0.75, 0.2, 0.28)
-	player.add_child(_visual)
+	_aura = AnimatedSprite2D.new()
+	_aura.name = "SpecialAura"
+	_aura.z_index = -1
+	_aura.centered = true
+	_aura.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_aura.sprite_frames = PlaceholderLook.build_fx_frames("aura_ring")
+	_aura.visible = false
+	player.add_child(_aura)
+	if _aura.sprite_frames and _aura.sprite_frames.has_animation(&"play"):
+		_aura.play(&"play")
+		_aura.pause()
 
 
 func _sync_visual_active() -> void:
 	_ensure_visual()
-	if _visual == null:
+	if _aura == null:
 		return
-	_visual.visible = true
+	_aura.visible = true
 	var breath := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.02)
 	var id := str(_transform.get("id", ""))
+	var scale_r := AURA_BASE_RADIUS
 	if id == "modo_kurama":
-		_visual.color = Color(1.0, 0.45, 0.15, 0.22 * breath)
+		_aura.modulate = Color(1.0, 0.45, 0.12, 0.78 * breath)
+		scale_r = KURAMA_PULSE_RADIUS * 0.85
 	else:
-		_visual.color = Color(0.55, 0.95, 0.45, 0.25 * breath)
+		# modo_sabio (and generic): sage green ring.
+		_aura.modulate = Color(0.45, 0.95, 0.4, 0.82 * breath)
+		scale_r = AURA_BASE_RADIUS
+	# aura_ring sheet is 96×96 ground ellipse.
+	var s := (scale_r * 2.0) / 96.0
+	_aura.scale = Vector2(s, s)
+	if _aura.sprite_frames and _aura.sprite_frames.has_animation(&"play"):
+		if not _aura.is_playing():
+			_aura.play(&"play")
 
 
 func _sync_visual_idle() -> void:
-	if _visual != null and is_instance_valid(_visual):
-		_visual.visible = false
+	if _aura != null and is_instance_valid(_aura):
+		_aura.visible = false
+		_aura.pause()
+
+
+func _spawn_pulse_fx(modulate: Color, scale_mul: float) -> void:
+	## Reuses heal_pulse sheet as a visible Kurama/activate bloom (no dedicated transform FX).
+	if player == null or not is_instance_valid(player):
+		return
+	if _pulse_fx_frames == null:
+		_pulse_fx_frames = PlaceholderLook.build_fx_frames("heal_pulse")
+	if _pulse_fx_frames == null or not _pulse_fx_frames.has_animation(&"play"):
+		return
+	var parent: Node = player.get_parent()
+	if parent == null:
+		return
+	var fx := AnimatedSprite2D.new()
+	fx.sprite_frames = _pulse_fx_frames
+	fx.centered = true
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fx.z_index = 8
+	fx.modulate = modulate
+	fx.scale = Vector2(scale_mul, scale_mul)
+	parent.add_child(fx)
+	fx.global_position = player.global_position
+	fx.play(&"play")
+	fx.animation_finished.connect(func() -> void:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	, CONNECT_ONE_SHOT)

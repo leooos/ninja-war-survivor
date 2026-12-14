@@ -5,6 +5,7 @@ extends Node
 
 const TelegraphScript := preload("res://scripts/entities/attack_telegraph.gd")
 const HazardScript := preload("res://scripts/entities/attack_hazard.gd")
+const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
 const TELEGRAPH_POOL := 64
 const HAZARD_POOL := 24
@@ -487,6 +488,9 @@ func _resolve_hit(st: Dictionary, enemy: Node2D) -> void:
 	if pattern == "arena_shrink":
 		_spawn_arena_hazard(origin, attack)
 		return
+	# Pack slash_arc on directed melee swings (visual only — hit test stays polygon-fair).
+	if pattern in ["melee", "arc", "fan", "line", "cone"]:
+		_spawn_slash_visual(origin, aim, pattern)
 	if not _player_in_pattern(pattern, origin, aim):
 		return
 	_apply_pattern_damage(_damage_for(attack))
@@ -799,6 +803,8 @@ func _apply_boss_phase(st: Dictionary, enemy: Node2D, force: bool) -> void:
 	st["extras"] = _filter_attack_list(phase_def.get("extras", []))
 	st["next_index"] = 0
 	st["extra_next_index"] = 0
+	if enemy.has_method("apply_boss_phase_look"):
+		enemy.apply_boss_phase_look(str(st.get("phase_id", "")))
 	# Drop in-flight attack on phase change so divina kit starts clean.
 	if prev >= 0 and prev != idx:
 		phase_switches += 1
@@ -842,6 +848,24 @@ func _attack_mvp_playable(entry: Dictionary) -> bool:
 	if entry.has("mvp_playable"):
 		return bool(entry.get("mvp_playable"))
 	return true
+
+
+func _spawn_slash_visual(origin: Vector2, aim: Vector2, pattern: String) -> void:
+	var parent: Node = player.get_parent() if player != null else null
+	if parent == null:
+		parent = get_parent()
+	if parent == null:
+		return
+	var scale_mul := 1.35
+	match pattern:
+		"arc", "fan":
+			scale_mul = 1.7
+		"line", "cone":
+			scale_mul = 1.5
+		_:
+			scale_mul = 1.25
+	var at := origin + aim.normalized() * 18.0
+	PlaceholderLook.spawn_slash_fx(parent, at, aim, scale_mul)
 
 
 static func filter_supported_attacks(attack_defs: Array) -> Array:

@@ -1,6 +1,6 @@
 extends Node2D
 ## Pooled telegraph / hit flash for enemy pattern attacks. Owned by EnemyAttacks.
-## High-contrast amber warning (safe-island green for arena_shrink) vs cool hazards.
+## Pack telegraph_* PNGs overlay procedural polygons (fair hit shapes stay polygon-driven).
 
 const PlaceholderLook := preload("res://scripts/systems/placeholder_look.gd")
 
@@ -21,6 +21,7 @@ var _body: Polygon2D
 var _hatch: Line2D
 var _outline: Line2D
 var _rim: Line2D
+var _sprite: Sprite2D
 
 
 func _ready() -> void:
@@ -28,6 +29,13 @@ func _ready() -> void:
 	# Warning amber fill — distinct from cool trap hazards and red hit flash.
 	_body.color = PlaceholderLook.TELEGRAPH_FILL
 	add_child(_body)
+	_sprite = Sprite2D.new()
+	_sprite.name = "TelegraphSprite"
+	_sprite.centered = true
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.z_index = 1
+	_sprite.visible = false
+	add_child(_sprite)
 	# Direction / density hatch so shapes read even when fill alpha is low.
 	_hatch = Line2D.new()
 	_hatch.width = 2.0
@@ -103,6 +111,8 @@ func tick(delta: float, pulse: float = 1.0) -> bool:
 	_rim.default_color.a = 0.7 * fade
 	if _hatch:
 		_hatch.default_color.a = 0.65 * fade
+	if _sprite and _sprite.visible:
+		_sprite.modulate.a = 0.85 * fade
 	return true
 
 
@@ -111,6 +121,8 @@ func deactivate() -> void:
 	visible = false
 	telegraphing = true
 	_life = 0.0
+	if _sprite:
+		_sprite.visible = false
 
 
 func _apply_telegraph_colors(pulse: float) -> void:
@@ -122,14 +134,21 @@ func _apply_telegraph_colors(pulse: float) -> void:
 		_rim.default_color = Color(0.02, 0.12, 0.04, 0.55 + 0.25 * pulse)
 		if _hatch:
 			_hatch.default_color = Color(0.7, 1.0, 0.55, 0.35 + 0.4 * pulse)
+		if _sprite and _sprite.visible:
+			_sprite.modulate = Color(0.55, 1.0, 0.45, 0.55 + 0.35 * pulse)
 		return
 	_body.color = PlaceholderLook.telegraph_fill(pulse, false)
+	# Soften procedural fill when a pack PNG is covering the same shape.
+	if _sprite and _sprite.visible:
+		_body.color.a *= 0.35
 	_outline.default_color = PlaceholderLook.TELEGRAPH_EDGE
 	_outline.default_color.a = 0.75 + 0.25 * pulse
 	_rim.default_color = PlaceholderLook.TELEGRAPH_RIM
 	_rim.default_color.a = 0.55 + 0.3 * pulse
 	if _hatch:
 		_hatch.default_color = Color(1.0, 0.82, 0.2, 0.4 + 0.45 * pulse)
+	if _sprite and _sprite.visible:
+		_sprite.modulate = Color(1.0, 0.85, 0.35, 0.55 + 0.4 * pulse)
 
 
 func _apply_hit_colors() -> void:
@@ -138,6 +157,8 @@ func _apply_hit_colors() -> void:
 	_rim.default_color = Color(0.2, 0.0, 0.0, 0.85)
 	if _hatch:
 		_hatch.default_color = Color(1.0, 0.4, 0.2, 0.85)
+	if _sprite and _sprite.visible:
+		_sprite.modulate = Color(1.0, 0.35, 0.2, 0.9)
 
 
 func _rebuild() -> void:
@@ -162,6 +183,56 @@ func _rebuild() -> void:
 	_outline.points = poly
 	_rim.points = poly
 	_rebuild_hatch()
+	_rebuild_sprite()
+
+
+func _rebuild_sprite() -> void:
+	## Overlay pack telegraph PNGs where the shape matches; exotic polys stay procedural-only.
+	if _sprite == null:
+		return
+	var tex: Texture2D = null
+	var use := false
+	var rot := 0.0
+	var scl := Vector2.ONE
+	var offset := Vector2.ZERO
+	match pattern:
+		Pattern.MELEE, Pattern.CIRCLE, Pattern.PULL, Pattern.METEOR, Pattern.TELEPORT, Pattern.TRAP, Pattern.CLONE_SHADOW, Pattern.ARENA_SHRINK:
+			tex = PlaceholderLook.load_texture(PlaceholderLook.TEX_TELEGRAPH_CIRCLE)
+			use = tex != null
+			# Sheet is 96×96 centred circle.
+			var d := maxf(radius * 2.0, 8.0)
+			scl = Vector2(d / 96.0, d / 96.0)
+			rot = 0.0
+			offset = Vector2.ZERO
+		Pattern.CONE, Pattern.ARC, Pattern.FAN:
+			tex = PlaceholderLook.load_texture(PlaceholderLook.TEX_TELEGRAPH_CONE)
+			use = tex != null
+			# Cone origin at left edge, points +X (pack readme). Pivot via offset.
+			var reach := length if pattern == Pattern.CONE else radius
+			reach = maxf(reach, 8.0)
+			scl = Vector2(reach / 96.0, reach / 96.0)
+			rot = aim.angle()
+			# Texture centre is mid-cell; shift so left-edge origin sits at node origin.
+			offset = Vector2(48.0, 0.0) * scl.x
+			offset = offset.rotated(rot)
+		Pattern.LINE, Pattern.ARENA_HALF:
+			tex = PlaceholderLook.load_texture(PlaceholderLook.TEX_TELEGRAPH_LINE)
+			use = tex != null
+			var reach2 := maxf(length, 8.0)
+			var width := 40.0 if pattern == Pattern.LINE else maxf(radius * 2.0, 40.0)
+			scl = Vector2(reach2 / 96.0, width / 96.0)
+			rot = aim.angle()
+			offset = Vector2(48.0, 0.0) * scl.x
+			offset = offset.rotated(rot)
+		_:
+			use = false
+	_sprite.visible = use
+	if not use:
+		return
+	_sprite.texture = tex
+	_sprite.rotation = rot
+	_sprite.scale = scl
+	_sprite.position = offset
 
 
 func _rebuild_hatch() -> void:
