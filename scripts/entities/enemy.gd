@@ -171,6 +171,21 @@ func _apply_sprite_for_art(art_key: String) -> void:
 	_body.modulate = Color.WHITE
 
 
+func current_art_key() -> String:
+	return _art_key
+
+
+func apply_boss_phase_look(phase_id: String) -> void:
+	## Madara divina → Six-Paths frames; no-op for other bosses/phases.
+	if role != "boss":
+		return
+	var key := PlaceholderLook.boss_phase_art_key(enemy_id, phase_id)
+	if key == _art_key:
+		return
+	_art_key = key
+	_apply_sprite_for_art(_art_key)
+
+
 func take_damage(amount: float) -> bool:
 	if not alive or _dying:
 		return false

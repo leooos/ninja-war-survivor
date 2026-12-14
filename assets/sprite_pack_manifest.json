@@ -939,6 +939,236 @@
         "rows": 1,
         "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
       }
+    },
+    {
+      "animation": "boss_madara_idle",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_idle_00.png",
+        "assets/sprites/bosses/boss_madara_idle_01.png",
+        "assets/sprites/bosses/boss_madara_idle_02.png",
+        "assets/sprites/bosses/boss_madara_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_madara_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_walk",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_walk_00.png",
+        "assets/sprites/bosses/boss_madara_walk_01.png",
+        "assets/sprites/bosses/boss_madara_walk_02.png",
+        "assets/sprites/bosses/boss_madara_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_madara_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_attack",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_attack_00.png",
+        "assets/sprites/bosses/boss_madara_attack_01.png",
+        "assets/sprites/bosses/boss_madara_attack_02.png",
+        "assets/sprites/bosses/boss_madara_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_special",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_special_00.png",
+        "assets/sprites/bosses/boss_madara_special_01.png",
+        "assets/sprites/bosses/boss_madara_special_02.png",
+        "assets/sprites/bosses/boss_madara_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_death",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_death_00.png",
+        "assets/sprites/bosses/boss_madara_death_01.png",
+        "assets/sprites/bosses/boss_madara_death_02.png",
+        "assets/sprites/bosses/boss_madara_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_divina_idle",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_divina_idle_00.png",
+        "assets/sprites/bosses/boss_madara_divina_idle_01.png",
+        "assets/sprites/bosses/boss_madara_divina_idle_02.png",
+        "assets/sprites/bosses/boss_madara_divina_idle_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_madara_divina_idle.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_divina_walk",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_divina_walk_00.png",
+        "assets/sprites/bosses/boss_madara_divina_walk_01.png",
+        "assets/sprites/bosses/boss_madara_divina_walk_02.png",
+        "assets/sprites/bosses/boss_madara_divina_walk_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 8,
+      "loop": true,
+      "sheet": "assets/sheets/boss_madara_divina_walk.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_divina_attack",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_divina_attack_00.png",
+        "assets/sprites/bosses/boss_madara_divina_attack_01.png",
+        "assets/sprites/bosses/boss_madara_divina_attack_02.png",
+        "assets/sprites/bosses/boss_madara_divina_attack_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_divina_attack.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_divina_special",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_divina_special_00.png",
+        "assets/sprites/bosses/boss_madara_divina_special_01.png",
+        "assets/sprites/bosses/boss_madara_divina_special_02.png",
+        "assets/sprites/bosses/boss_madara_divina_special_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 14,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_divina_special.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
+    },
+    {
+      "animation": "boss_madara_divina_death",
+      "folder": "assets/sprites/bosses",
+      "frames": [
+        "assets/sprites/bosses/boss_madara_divina_death_00.png",
+        "assets/sprites/bosses/boss_madara_divina_death_01.png",
+        "assets/sprites/bosses/boss_madara_divina_death_02.png",
+        "assets/sprites/bosses/boss_madara_divina_death_03.png"
+      ],
+      "frame_count": 4,
+      "frame_size": [
+        96,
+        96
+      ],
+      "fps": 10,
+      "loop": false,
+      "sheet": "assets/sheets/boss_madara_divina_death.png",
+      "sheet_grid": {
+        "columns": 4,
+        "rows": 1,
+        "order": "row-major, left-to-right then top-to-bottom; unused cells transparent"
+      }
     }
   ],
   "static": [
@@ -1012,5 +1242,11 @@
       ],
       "seamless": true
     }
-  ]
+  ],
+  "notes_web_polish": {
+    "madara": "concept-adapted SpriteFrames; divina phase uses boss_madara_divina",
+    "especial": "no player special costume sheets; cast+aura_ring+heal_pulse",
+    "telegraphs": "telegraph_* PNGs overlaid in attack_telegraph.gd",
+    "slash_arc": "wired on line_slash + enemy directed resolves"
+  }
 }

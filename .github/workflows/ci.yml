@@ -55,9 +55,17 @@ jobs:
             assets/sprites/bosses/boss_mist_idle_00.png \
             assets/sprites/bosses/boss_mask_idle_00.png \
             assets/sprites/bosses/boss_rooted_idle_00.png \
+            assets/sprites/bosses/boss_madara_idle_00.png \
+            assets/sprites/bosses/boss_madara_divina_idle_00.png \
             assets/sprites/summon/clone_idle_00.png \
             assets/sprites/pickups/chakra_00.png \
             assets/sprites/fx/hit_spark_00.png \
+            assets/sprites/fx/slash_arc_00.png \
+            assets/sprites/fx/aura_ring_00.png \
+            assets/sprites/fx/telegraph_circle.png \
+            assets/sprites/fx/telegraph_cone.png \
+            assets/sprites/fx/telegraph_line.png \
+            docs/playtest-mvp-checklist.md \
             assets/tiles/ground_campo.png \
             assets/tiles/ground_mist.png \
             assets/tiles/ground_ember.png \

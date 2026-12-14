@@ -613,6 +613,9 @@ func _run() -> void:
 		push_error("spike_smoke: dash should play placeholder SFX via AudioBus")
 		quit(1)
 		return
+	# Clear anti-spam cooldowns — AutoCast/combat during earlier smoke may have primed them.
+	audio_bus.set("_cast_cooldown", 0.0)
+	audio_bus.set("_hit_enemy_cooldown", 0.0)
 	var cast_before := int(audio_bus.plays.get("cast", 0))
 	if audio_bus.has_method("play_cast"):
 		audio_bus.play_cast()
@@ -682,10 +685,12 @@ func _run() -> void:
 		return
 	for asset_path in [
 		Look.TEX_PLAYER, Look.TEX_FODDER, Look.TEX_ELITE, Look.TEX_BOSS,
-		Look.TEX_BOSS_MIST, Look.TEX_BOSS_MASK, Look.TEX_BOSS_ROOTED, Look.TEX_CLONE,
+		Look.TEX_BOSS_MIST, Look.TEX_BOSS_MASK, Look.TEX_BOSS_ROOTED, Look.TEX_BOSS_MADARA,
+		Look.TEX_BOSS_MADARA_DIVINA, Look.TEX_CLONE,
 		Look.TEX_CHAKRA, Look.TEX_GROUND_CAMPO, Look.TEX_GROUND_MIST, Look.TEX_GROUND_EMBER,
-		Look.TEX_GROUND_WOOD, Look.TEX_FX_HIT, Look.TEX_FX_AURA, Look.TEX_FX_HEAL,
+		Look.TEX_GROUND_WOOD, Look.TEX_FX_HIT, Look.TEX_FX_SLASH, Look.TEX_FX_AURA, Look.TEX_FX_HEAL,
 		Look.TEX_FX_POOF, Look.TEX_FX_BARRIER,
+		Look.TEX_TELEGRAPH_CIRCLE, Look.TEX_TELEGRAPH_CONE, Look.TEX_TELEGRAPH_LINE,
 	]:
 		if not ResourceLoader.exists(asset_path):
 			push_error("spike_smoke: animated pack asset missing: %s" % asset_path)
@@ -704,12 +709,21 @@ func _run() -> void:
 		quit(1)
 		return
 	if Look.boss_art_key("zabuza") != "boss_mist" or Look.boss_art_key("obito_mascarado") != "boss_mask" \
-			or Look.boss_art_key("madara") != "boss_rooted" or Look.boss_art_key("other") != "boss_generic":
+			or Look.boss_art_key("madara") != "boss_madara" or Look.boss_art_key("other") != "boss_generic":
 		push_error("spike_smoke: boss art key mapping mismatch")
+		quit(1)
+		return
+	if Look.boss_phase_art_key("madara", "ninja") != "boss_madara" \
+			or Look.boss_phase_art_key("madara", "divina") != "boss_madara_divina":
+		push_error("spike_smoke: Madara phase art key mismatch")
 		quit(1)
 		return
 	if Look.boss_texture_path("zabuza") == Look.boss_texture_path("madara"):
 		push_error("spike_smoke: zabuza/madara boss textures should differ")
+		quit(1)
+		return
+	if Look.boss_texture_path("madara") == Look.TEX_BOSS_ROOTED:
+		push_error("spike_smoke: madara must not reuse Giant Zetsu (boss_rooted) sheets")
 		quit(1)
 		return
 	if Look.ground_texture_path("raizes_arvore") != Look.TEX_GROUND_WOOD:
@@ -738,7 +752,7 @@ func _run() -> void:
 		quit(1)
 		return
 	# SpriteFrames must actually build (no silent empty fallback).
-	for art_key in ["player", "fodder", "elite", "boss_mist", "boss_mask", "boss_rooted", "boss_generic", "clone", "chakra"]:
+	for art_key in ["player", "fodder", "elite", "boss_mist", "boss_mask", "boss_rooted", "boss_madara", "boss_madara_divina", "boss_generic", "clone", "chakra"]:
 		var frames = Look.build_sprite_frames(art_key)
 		if frames == null or frames.get_animation_names().is_empty():
 			push_error("spike_smoke: SpriteFrames empty for %s" % art_key)
@@ -746,6 +760,14 @@ func _run() -> void:
 			return
 		if art_key != "chakra" and not frames.has_animation(&"idle"):
 			push_error("spike_smoke: %s missing idle anim" % art_key)
+			quit(1)
+			return
+		if art_key.begins_with("boss_madara") and (
+				not frames.has_animation(&"attack")
+				or not frames.has_animation(&"special")
+				or not frames.has_animation(&"death")
+		):
+			push_error("spike_smoke: %s missing boss anim set" % art_key)
 			quit(1)
 			return
 		if art_key == "chakra" and not frames.has_animation(&"pulse"):
@@ -999,6 +1021,11 @@ func _run() -> void:
 		push_error("spike_smoke: expected phase_switches increment on Madara HP threshold")
 		quit(1)
 		return
+	# Divina should swap to Six-Paths concept frames (not Giant Zetsu / ninja-only).
+	if madara.has_method("current_art_key") and str(madara.current_art_key()) != "boss_madara_divina":
+		push_error("spike_smoke: Madara divina should use boss_madara_divina art, got %s" % madara.current_art_key())
+		quit(1)
+		return
 	var divina_ids: Array = enemy_attacks.attack_ids_for(madara)
 	if not divina_ids.has("tengai_shinsei") and not divina_ids.has("susanoo_perfeito"):
 		push_error("spike_smoke: expected divina attacks, got %s" % [divina_ids])
@@ -1221,6 +1248,16 @@ func _run() -> void:
 		return
 	if not special.is_active():
 		push_error("spike_smoke: especial should be active after activate")
+		quit(1)
+		return
+	# Especial visuals: pack aura_ring (AnimatedSprite2D), not procedural-only Polygon2D.
+	var special_aura: Node = player.get_node_or_null("SpecialAura")
+	if special_aura == null or not (special_aura is AnimatedSprite2D):
+		push_error("spike_smoke: expected SpecialAura AnimatedSprite2D (aura_ring) on player")
+		quit(1)
+		return
+	if not special_aura.visible:
+		push_error("spike_smoke: SpecialAura should be visible while especial is active")
 		quit(1)
 		return
 	if str(special.active_transform_id()) == "susanoo_eco":
